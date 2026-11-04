@@ -32,7 +32,7 @@ const (
 type Header struct {
 	V    int    `cbor:"v"`    // V is the format version, always equal to FormatVersion.
 	Type string `cbor:"type"` // Type will be equal to TypeHeader.
-	TS   int64  `cbor:"ts"`   // TS is the the start time, in unix nanoseconds UTC.
+	TS   int64  `cbor:"ts"`   // TS is the start time of this file (segment), in unix nanoseconds UTC.
 
 	MsuVer  string `cbor:"msu_ver"`  // MsuVer is the msu-collect command (binary) version.
 	HZ      int    `cbor:"hz"`       // CLK_TCK
@@ -51,6 +51,12 @@ type Header struct {
 	CmdLine     []string          `cbor:"cmdline"`       // os.Args
 	Env         map[string]string `cbor:"env,omitempty"` // environment, possibly filtered
 	EnvMode     string            `cbor:"env_mode"`      // EnvModeFiltered | EnvModeAll | EnvModeNone
+
+	// Segment is 0 for the first file of a run and is incremented every
+	// time the collector rotates its output file (see Writer.Rotate).
+	// A header with Segment > 0 therefore continues the same run, not a
+	// new one. Omitted when zero, so pre-rotation files decode unchanged.
+	Segment int `cbor:"segment,omitempty"`
 }
 
 // SourceDef assigns a short numeric ID to a (Section, Cmd, NS) tuple. Emitted

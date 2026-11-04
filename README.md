@@ -75,6 +75,9 @@ intervals and writes structured CBOR records to a file.
   (hours, days). Samples are streamed to disk, never accumulated in memory.
 - **Crash-safe**: CBOR framing means a truncated final record is detectable
   and all prior records remain valid. Configurable flush/fsync intervals.
+- **Size-bounded output**: optional logrotate-style rotation (`-max-size`,
+  `-max-files`) keeps only the most recent files, each self-contained and
+  readable on its own.
 - **Two collection cadences**: Lightweight "B sections" every 10 seconds
   (CPU, memory, disk, QEMU stats); comprehensive "A sections" every 30
   seconds (full process listing, per-interface ethtool stats, firewall

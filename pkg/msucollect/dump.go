@@ -23,7 +23,7 @@ func Dump(path string, w io.Writer) error {
 
 	printHeader := func(h *msuformat.Header) {
 		hdrTS := time.Unix(0, h.TS).UTC().Format(time.RFC3339Nano)
-		fmt.Fprintf(w, "MSU CBOR v%d  msu_ver=%s  ts=%s\n", h.V, h.MsuVer, hdrTS)
+		fmt.Fprintf(w, "MSU CBOR v%d  msu_ver=%s  ts=%s  segment=%d\n", h.V, h.MsuVer, hdrTS, h.Segment)
 		fmt.Fprintf(w, "  hz=%d  psz=%d  cgroup_v%d\n", h.HZ, h.PSZ, h.CgroupV)
 		fmt.Fprintf(w, "  host=%s  kernel=%s %s %s\n",
 			h.Hostname, h.KernelOSType, h.KernelRelease, h.KernelVersion)
@@ -39,7 +39,11 @@ func Dump(path string, w io.Writer) error {
 	printHeader(hdr)
 
 	r.OnHeader = func(h *msuformat.Header) {
-		fmt.Fprintln(w, "==================== new run ====================")
+		if h.Segment > 0 {
+			fmt.Fprintf(w, "==================== segment %d ====================\n", h.Segment)
+		} else {
+			fmt.Fprintln(w, "==================== new run ====================")
+		}
 		printHeader(h)
 	}
 

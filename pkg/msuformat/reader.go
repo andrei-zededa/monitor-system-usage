@@ -28,10 +28,12 @@ type Reader struct {
 	srcs map[uint16]SourceDef
 
 	// OnHeader, if non-nil, is called when Next() encounters a second (or
-	// later) Header record mid-stream — this happens when msu-collect is
+	// later) Header record mid-stream. This happens when msu-collect is
 	// run multiple times against the same output file (writer uses
-	// O_APPEND, so each run concatenates). The source dictionary is reset
-	// and reading continues transparently.
+	// O_APPEND, so each run concatenates) and when rotated segment files
+	// are concatenated for analysis (such headers carry Segment > 0 and
+	// belong to the same run). The source dictionary is reset and reading
+	// continues transparently.
 	OnHeader func(*Header)
 }
 

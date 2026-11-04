@@ -5,9 +5,11 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math"
 	"net"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -51,6 +53,42 @@ func (l *ipv4List) Set(v string) error {
 	return nil
 }
 
+// byteSize implements flag.Value for -max-size: a byte count with an
+// optional k, m or g suffix (1024-based, case-insensitive, optional
+// trailing "b"). Zero disables rotation.
+type byteSize int64
+
+func (b *byteSize) String() string {
+	return strconv.FormatInt(int64(*b), 10)
+}
+
+func (b *byteSize) Set(v string) error {
+	s := strings.ToLower(strings.TrimSpace(v))
+	if s == "" {
+		*b = 0
+		return nil
+	}
+	s = strings.TrimSuffix(s, "b")
+	mult := int64(1)
+	switch {
+	case strings.HasSuffix(s, "k"):
+		mult, s = 1<<10, strings.TrimSuffix(s, "k")
+	case strings.HasSuffix(s, "m"):
+		mult, s = 1<<20, strings.TrimSuffix(s, "m")
+	case strings.HasSuffix(s, "g"):
+		mult, s = 1<<30, strings.TrimSuffix(s, "g")
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n < 0 {
+		return fmt.Errorf("%q is not a valid size (use bytes or a k/M/G suffix, e.g. 200M)", v)
+	}
+	if n > math.MaxInt64/mult {
+		return fmt.Errorf("%q is too large", v)
+	}
+	*b = byteSize(n * mult)
+	return nil
+}
+
 func main() {
 	var (
 		interval      = flag.Int("interval", 10, "Collection interval in seconds")
@@ -69,6 +107,11 @@ func main() {
 	var pingTargets ipv4List
 	flag.Var(&pingTargets, "ping",
 		"IPv4 address to ping continuously, counters recorded in every B section (repeatable)")
+	var maxSize byteSize
+	flag.Var(&maxSize, "max-size",
+		"Rotate the output file once it reaches this size, e.g. 200M or 2G (0 = never). Requires -o")
+	maxFiles := flag.Int("max-files", msucollect.DefaultMaxFiles,
+		"Number of output files to keep when rotating, including the current one")
 	flag.Parse()
 
 	if *showVer {
@@ -95,6 +138,12 @@ func main() {
 	if *pingInterval <= 0 || *pingTimeout <= 0 {
 		log.Fatalf("-ping-interval and -ping-timeout must be positive durations")
 	}
+	if maxSize > 0 && *outputFile == "" {
+		log.Fatalf("-max-size requires -o (stdout cannot be rotated)")
+	}
+	if *maxFiles < 1 {
+		log.Fatalf("-max-files must be >= 1")
+	}
 
 	var writer *msuformat.Writer
 	if *outputFile != "" {
@@ -116,8 +165,8 @@ func main() {
 		cancel()
 	}()
 
-	fmt.Fprintf(os.Stderr, "msu-collect version=%s interval=%ds flush-interval=%d namespaces=%v env=%s ping=%v ping-interval=%s ping-timeout=%s\n",
-		version, *interval, *flushInterval, nsList, *includeEnv, pingTargets, *pingInterval, *pingTimeout)
+	fmt.Fprintf(os.Stderr, "msu-collect version=%s interval=%ds flush-interval=%d namespaces=%v env=%s ping=%v ping-interval=%s ping-timeout=%s max-size=%d max-files=%d\n",
+		version, *interval, *flushInterval, nsList, *includeEnv, pingTargets, *pingInterval, *pingTimeout, maxSize, *maxFiles)
 
 	cfg := msucollect.Config{
 		Writer:       writer,
@@ -129,6 +178,8 @@ func main() {
 		PingTargets:  pingTargets,
 		PingInterval: *pingInterval,
 		PingTimeout:  *pingTimeout,
+		MaxSize:      int64(maxSize),
+		MaxFiles:     *maxFiles,
 	}
 	if err := msucollect.Run(ctx, cfg); err != nil {
 		log.Fatal(err)

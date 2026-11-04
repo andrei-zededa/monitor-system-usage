@@ -4,9 +4,10 @@ System monitoring data collector for EVE-OS. Replaces `script/monitor_system_usa
 with a Go binary that writes structured CBOR output instead of ad-hoc text.
 
 Designed to run inside an EVE-OS debug container (`eve enter debug`) for extended
-periods. Data is flushed to disk every collection interval so that a system crash
-loses at most one interval of data. Memory usage is bounded regardless of runtime
-duration.
+periods. Data is flushed to disk every `-flush-interval` collection intervals
+(default 6, i.e. every 60s at the default 10s interval) so that a system crash
+loses at most that much data; use `-flush-interval 1` to flush every interval.
+Memory usage is bounded regardless of runtime duration.
 
 ## Usage
 
@@ -26,6 +27,8 @@ msu-collect [flags]
 | `-ping` | (none) | IPv4 address to ping continuously; repeatable (or comma-separated). Counters are recorded in every B section as `ping <ip>` |
 | `-ping-interval` | `100ms` | Time between ICMP echo requests sent to each `-ping` target (10 requests/s by default) |
 | `-ping-timeout` | `500ms` | Time to wait for an echo reply before counting the request as lost |
+| `-max-size` | `0` (off) | Rotate the output file once it reaches this size (`200M`, `2G`, or plain bytes). Requires `-o`. See [Output Rotation](#output-rotation) |
+| `-max-files` | `3` | Number of output files to keep when rotating, including the current one |
 | `-dump` | (none) | Dump a CBOR file to human-readable text and exit |
 | `-version` | | Print version and exit |
 
@@ -41,6 +44,10 @@ msu-collect -n ns1,ns2 -o /persist/msu.cbor
 # Also monitor reachability and latency of the gateway and a remote host
 # (10 ICMP echo requests/s each, counters in every B section):
 msu-collect -ping 192.168.1.1 -ping 8.8.8.8 -o /persist/msu.cbor
+
+# Bound disk use on a long capture: rotate at 200 MB and keep the 5 most
+# recent files (msu.cbor, msu.cbor.1 ... msu.cbor.4, about 1 GB in total):
+msu-collect -o /persist/msu.cbor -max-size 200M -max-files 5
 
 # Inspect a CBOR file:
 msu-collect -dump /persist/msu.cbor | less
@@ -68,7 +75,8 @@ invocation metadata.
 
 ### Header Record
 
-Written once at the start. Contains system and invocation metadata:
+Written once at the start of each output file (see
+[Output Rotation](#output-rotation)). Contains system and invocation metadata:
 
 | Field | Description |
 |-------|-------------|
@@ -88,6 +96,7 @@ Written once at the start. Contains system and invocation metadata:
 | `cmdline` | `os.Args` of the msu-collect invocation |
 | `env` | Environment map (possibly filtered — see `env_mode`) |
 | `env_mode` | `"filtered"`, `"all"`, or `"none"` |
+| `segment` | 0 for the first file of a run, incremented on every `-max-size` rotation (omitted when 0) |
 
 **Env filtering**: by default (`-include-env=filtered`), keys matching
 the case-insensitive regex
@@ -390,6 +399,45 @@ unprivileged ICMP datagram socket. In raw mode the kernel is asked via
 identifier, source address and sequence number. No external `ping` binary is
 used.
 
+## Output Rotation
+
+By default the output file grows for as long as the collector runs. With
+`-max-size` it is rotated logrotate-style instead, so disk use stays bounded
+at roughly `max-files x max-size`:
+
+```
+msu.cbor      current file
+msu.cbor.1    previous file
+msu.cbor.2    the one before that (dropped on the next rotation with -max-files 3)
+```
+
+The size is checked at every A-section boundary (every 3rd interval) and
+once at startup, so a file can overshoot `-max-size` by up to three intervals
+of data. If the file already exceeds the limit when the collector starts (a
+restart on top of an earlier capture), it is rotated immediately.
+
+Each file is self-contained and can be dumped or analyzed on its own. It
+starts with its own header (`segment` incremented), followed by a replay of
+the init-section samples with their original outputs and timestamps (the
+commands, including the 60-second fio benchmarks, are not re-run), then a
+full A section. Pick `-max-size` well above the size of the init section
+(typically a few hundred KB), otherwise every file consists mostly of the
+replay.
+
+To analyze a longer window, concatenate the files oldest first. The reader
+treats each additional header as another segment of the same run, and the
+`msu` ping report does not count segments as new runs:
+
+```sh
+cat msu.cbor.2 msu.cbor.1 msu.cbor > all.msu.cbor
+msu-collect -dump all.msu.cbor | grep '==== segment'
+```
+
+`-max-files 1` keeps only the current file: it is discarded and restarted
+whenever it reaches the limit. Files numbered `-max-files` or higher that
+were left behind by an earlier run with a larger `-max-files` are not
+removed. Rotation requires `-o`; stdout cannot be rotated.
+
 ## Crash Safety
 
 Data is flushed to disk (`bufio.Flush()` + `fsync()`) every `-flush-interval`
@@ -397,10 +445,15 @@ collection intervals (default 6, i.e. every 60s at a 10s collection interval).
 On crash, at most that many intervals of data are lost. Use `-flush-interval 1`
 for maximum safety (flush every collection interval) at the cost of more disk
 I/O. CBOR's self-describing framing means a truncated last record is detectable
-and all prior records remain valid.
+and all prior records remain valid. A rotation flushes and fsyncs the old file
+before renaming it and flushes the new file's header and init replay right
+away, so neither side is left half-written.
 
 ## Memory Usage
 
 Each sample is CBOR-encoded directly to a 64KB buffered writer and not retained
-in memory. The buffer is flushed each interval. Memory usage stays bounded at
-~1-2MB regardless of how long the collector runs.
+in memory. The buffer is flushed every `-flush-interval` intervals. Memory
+usage stays bounded at ~1-2MB regardless of how long the collector runs. With
+`-max-size` rotation enabled, the init-section outputs (`lscpu`, `dmidecode`,
+`lspci -vv`, fio, ...) are additionally retained, typically a few hundred KB,
+so they can be replayed into each new file.

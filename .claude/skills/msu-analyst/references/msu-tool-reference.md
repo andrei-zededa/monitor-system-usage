@@ -69,6 +69,8 @@ short.
 | `-ping` | (none) | IPv4 address to ping continuously from a background goroutine; repeatable or comma-separated. Cumulative counters (`tx`, `rx`, `lost`, `late`, `rtt_sum_us`, …) land in every B section as cmd `ping <ip>`. |
 | `-ping-interval` | `100ms` | Gap between echo requests per `-ping` target (10/s by default). |
 | `-ping-timeout` | `500ms` | How long to wait for a reply before counting a request as `lost`. |
+| `-max-size` | `0` (off) | Rotate the output file logrotate-style once it reaches this size (`200M`, `2G`, bytes). Checked every A section and at startup. Requires `-o`. |
+| `-max-files` | `3` | Files kept when rotating, including the current one: `msu.cbor`, `msu.cbor.1`, `msu.cbor.2`. |
 | `-dump` | (none) | Read a CBOR file and print samples as human-readable text on stdout, then exit. Mutually exclusive with collection. |
 | `-version` | | Print version and exit. |
 
@@ -119,6 +121,9 @@ msu-collect -dump /tmp/msu.cbor | less
 # Tighter durability (flush every interval) at the cost of more disk I/O.
 msu-collect -flush-interval 1 -o /tmp/msu.cbor
 
+# Multi-day capture with bounded disk use: ~5 x 200 MB, newest in msu.cbor.
+msu-collect -o /persist/msu.cbor -max-size 200M -max-files 5
+
 # Correlate packet loss / latency to the gateway with the system counters.
 msu-collect -ping 192.168.1.1 -o /tmp/msu.cbor
 msu -command "ping 192.168.1.1" -field-pattern '^lost ' -section-type B /tmp/msu.cbor
@@ -146,7 +151,7 @@ Every record carries a `type` discriminator so the reader can dispatch.
 
 ### Records
 
-**Header** (one, at start; `type: "header"`):
+**Header** (one at the start of each file; `type: "header"`):
 
 | Field | Description |
 |-------|-------------|
@@ -159,6 +164,7 @@ Every record carries a `type` discriminator so the reader can dispatch.
 | `interval_ns`, `flush_every_n` | Sampling cadence. |
 | `cmdline` | `os.Args` of the `msu-collect` invocation. |
 | `env`, `env_mode` | Filtered/full/none environment, plus the mode. |
+| `segment` | 0 for the first file of a run; +1 for every `-max-size` rotation. Omitted when 0. A header with `segment > 0` continues the same run. |
 
 **SourceDef** (inline, `type: "src"`): assigns a `uint16` `id` to a
 `(sec, cmd, ns)` tuple. Emitted exactly once per tuple, immediately
@@ -181,6 +187,28 @@ the same tuple omit `cmd`/`ns`/`sec` and just carry `src: <id>`.
 | `src` | uint16, references a previously-emitted `SourceDef.id`. |
 | `out` | Raw command/file output, newline-joined. |
 | `err` | Error message (omitted on success). |
+
+### Rotated files
+
+With `-max-size`, the collector writes a sequence of self-contained files:
+`msu.cbor` (current), `msu.cbor.1` (previous), `msu.cbor.2`, ... up to
+`-max-files` in total. Each starts with its own header (`segment`
+incremented), then a replay of the init samples (same `cmd`, `out` and
+`ts` as the original collection, `seq = 0`), then a full A section. Any
+single file can be analyzed on its own.
+
+For a longer window, concatenate oldest first before analysis:
+
+```bash
+cat msu.cbor.2 msu.cbor.1 msu.cbor > all.msu.cbor
+```
+
+The reader resets its source dictionary at each header, `msu-collect -dump`
+prints `==== segment N ====` at the boundaries, and the `msu -ping` report
+skips segment headers so it does not count them as new runs. Expect the init
+samples to appear once per segment (identical `cmd` + `ts`). A non-first
+segment analyzed standalone has no run-start context, so the ping report's
+first interval in it covers everything since the monitor started.
 
 ### Crash safety / partial-write recovery
 

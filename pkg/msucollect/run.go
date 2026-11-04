@@ -40,9 +40,13 @@ func CollectEnv(mode string) map[string]string {
 	return m
 }
 
+// DefaultMaxFiles is the number of output files kept, including the
+// current one, when rotation is enabled and Config.MaxFiles is zero.
+const DefaultMaxFiles = 3
+
 // Config groups every knob the collector needs. Zero values for Interval,
-// FlushEveryN, IncludeEnv, Version, and CmdLine receive sensible defaults
-// when Run is called.
+// FlushEveryN, IncludeEnv, Version, CmdLine, and MaxFiles receive sensible
+// defaults when Run is called.
 type Config struct {
 	Writer      *msuformat.Writer
 	Interval    time.Duration
@@ -60,6 +64,16 @@ type Config struct {
 	PingTargets  []net.IP
 	PingInterval time.Duration
 	PingTimeout  time.Duration
+
+	// MaxSize, when > 0, enables logrotate-style rotation of the output
+	// file: once it reaches MaxSize bytes (checked at every A-section
+	// boundary) it is renamed to "<path>.1", older files shift to ".2",
+	// ".3", ..., and a fresh self-contained file is started at the same
+	// path. MaxFiles bounds the total number of files kept, including the
+	// current one (0 = DefaultMaxFiles). Requires a Writer created with
+	// msuformat.NewFileWriter.
+	MaxSize  int64
+	MaxFiles int
 }
 
 // Run executes the collection loop until ctx is cancelled. It does not close
@@ -90,9 +104,26 @@ func Run(ctx context.Context, cfg Config) error {
 	if cfg.Env == nil {
 		cfg.Env = CollectEnv(cfg.IncludeEnv)
 	}
+	if cfg.MaxSize < 0 {
+		return fmt.Errorf("msucollect: Config.MaxSize must be >= 0, got %d", cfg.MaxSize)
+	}
+	if cfg.MaxSize > 0 {
+		if cfg.Writer.Path() == "" {
+			return fmt.Errorf("msucollect: Config.MaxSize requires a file-backed Writer")
+		}
+		if cfg.MaxFiles == 0 {
+			cfg.MaxFiles = DefaultMaxFiles
+		}
+		if cfg.MaxFiles < 1 {
+			return fmt.Errorf("msucollect: Config.MaxFiles must be >= 1, got %d", cfg.MaxFiles)
+		}
+	}
 
 	c := NewCollector(cfg.Writer, cfg.Interval, cfg.FlushEveryN, cfg.Namespaces,
 		cfg.CmdLine, cfg.Env, cfg.IncludeEnv, cfg.Version)
+	if cfg.MaxSize > 0 {
+		c.SetRotation(cfg.MaxSize, cfg.MaxFiles)
+	}
 
 	for _, ip := range cfg.PingTargets {
 		m, err := NewPingMonitor(PingConfig{

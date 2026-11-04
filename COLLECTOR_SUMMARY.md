@@ -8,13 +8,15 @@
 | `A`     | Every 3rd interval (`seq%3==0`) → 30s at default | Network/config-heavy, expensive  |
 | `B`     | Every interval → 10s default                     | CPU/mem/IO counters              |
 
-Defaults: `-interval 10`, `-flush-interval 6` (disk flush every 60s), `-n` namespace list empty, `-ping` target list empty (`-ping-interval 100ms`, `-ping-timeout 500ms`).
+Defaults: `-interval 10`, `-flush-interval 6` (disk flush every 60s), `-n` namespace list empty, `-ping` target list empty (`-ping-interval 100ms`, `-ping-timeout 500ms`), output rotation off (`-max-size 0`; when enabled, `-max-files 3` files are kept).
 
-## Header (written once, not a command)
+## Header (written once per output file, not a command)
 
-From `/proc/sys/kernel/{hostname,ostype,osrelease,version}`, plus `getconf CLK_TCK` (HZ), `getconf PAGESIZE` (PSZ), detected cgroup version, interval, flush-every-N, the collector's own argv, and environment variables — `filtered` by default, dropping names matching `TOKEN|KEY|SECRET|PASS|AUTH|CRED|COOK` (`run.go:17`).
+From `/proc/sys/kernel/{hostname,ostype,osrelease,version}`, plus `getconf CLK_TCK` (HZ), `getconf PAGESIZE` (PSZ), detected cgroup version, interval, flush-every-N, the collector's own argv, a `segment` counter (0 for the first output file, +1 on every `-max-size` rotation), and environment variables — `filtered` by default, dropping names matching `TOKEN|KEY|SECRET|PASS|AUTH|CRED|COOK` (`run.go:17`).
 
 ## `init` section — once at startup
+
+Collected once. With `-max-size` rotation the same outputs are replayed (not re-run) at the start of every new output file, keeping their original timestamps.
 
 ```
 apk add --no-cache musl-utils iproute2 ethtool fio   (best-effort, side effect only, not recorded)

@@ -34,6 +34,22 @@ type Collector struct {
 
 	// Continuous ICMP echo monitors, sampled in every B section.
 	pings []*PingMonitor
+
+	// Output rotation, see SetRotation. maxSize == 0 disables it.
+	maxSize  int64
+	maxFiles int
+	segment  int // current segment number, carried in the header
+
+	// Init-section outputs, retained so they can be replayed at the start
+	// of every rotated segment without re-running the commands.
+	initCache []cachedSample
+}
+
+// cachedSample is one collected output kept in memory for replay.
+type cachedSample struct {
+	section, cmd, ns string
+	ts               int64
+	out, err         string
 }
 
 // NewCollector creates a Collector.
@@ -67,6 +83,18 @@ func (c *Collector) AddPingMonitor(m *PingMonitor) {
 	c.pings = append(c.pings, m)
 }
 
+// SetRotation enables logrotate-style rotation of the output file. Once
+// the current file has reached maxSize bytes (checked at every A-section
+// boundary, and once at startup) the writer rotates it and the collector
+// starts a new self-contained segment: a fresh header with an incremented
+// segment number followed by a replay of the cached init-section outputs.
+// At most maxFiles files are kept, including the current one. Requires a
+// file-backed writer. Must be called before Run.
+func (c *Collector) SetRotation(maxSize int64, maxFiles int) {
+	c.maxSize = maxSize
+	c.maxFiles = maxFiles
+}
+
 // readKernelFile reads a /proc/sys/kernel/* file, trims whitespace, and returns
 // the content. Returns "" on any error (kernel file missing, permission denied, etc.).
 func readKernelFile(name string) string {
@@ -94,48 +122,95 @@ func (c *Collector) WriteHeader() error {
 		CmdLine:       c.cmdLine,
 		Env:           c.env,
 		EnvMode:       c.envMode,
+		Segment:       c.segment,
 	})
+}
+
+// runSource executes a single source and returns its output together
+// with an error message (empty on success). Partial output is returned
+// even when the command failed.
+func (c *Collector) runSource(src Source) (out, errMsg string) {
+	var err error
+	switch src.Type {
+	case "file":
+		if src.NS != "" {
+			out, err = readFileInNS(src.NS, src.Path)
+		} else {
+			out, err = readFile(src.Path)
+		}
+	case "exec":
+		if src.NS != "" {
+			out, err = runCmdInNS(src.NS, src.Args)
+		} else {
+			out, err = runCmd(src.Args)
+		}
+	}
+	if err != nil {
+		errMsg = err.Error()
+	}
+	return out, errMsg
 }
 
 // collectSource collects a single source and writes the sample.
 func (c *Collector) collectSource(src Source, seq int64) {
-	var out string
-	var errMsg string
-
-	switch src.Type {
-	case "file":
-		if src.NS != "" {
-			o, err := readFileInNS(src.NS, src.Path)
-			if err != nil {
-				errMsg = err.Error()
-			}
-			out = o
-		} else {
-			o, err := readFile(src.Path)
-			if err != nil {
-				errMsg = err.Error()
-			}
-			out = o
-		}
-	case "exec":
-		if src.NS != "" {
-			o, err := runCmdInNS(src.NS, src.Args)
-			if err != nil {
-				errMsg = err.Error()
-			}
-			out = o
-		} else {
-			o, err := runCmd(src.Args)
-			if err != nil {
-				errMsg = err.Error()
-			}
-			out = o
-		}
-	}
-
+	out, errMsg := c.runSource(src)
 	if err := c.writer.WriteSample(src.Section, src.Cmd, src.NS, seq,
 		msuformat.NowNanos(), out, errMsg); err != nil {
 		log.Printf("warning: failed to write sample for %q: %v", src.Cmd, err)
+	}
+}
+
+// writeCached writes a retained sample with seq 0 and its original
+// timestamp.
+func (c *Collector) writeCached(s cachedSample) {
+	if err := c.writer.WriteSample(s.section, s.cmd, s.ns, 0, s.ts,
+		s.out, s.err); err != nil {
+		log.Printf("warning: failed to write sample for %q: %v", s.cmd, err)
+	}
+}
+
+// collectInit runs the one-time init sources, writes their samples (seq
+// 0) and retains the results in initCache so maybeRotate can replay them
+// into every new segment. The replay matters: the init section includes
+// two 60-second fio benchmarks that must not be re-run on each rotation.
+func (c *Collector) collectInit() {
+	for _, src := range initSources() {
+		out, errMsg := c.runSource(src)
+		s := cachedSample{
+			section: src.Section, cmd: src.Cmd, ns: src.NS,
+			ts: msuformat.NowNanos(), out: out, err: errMsg,
+		}
+		c.initCache = append(c.initCache, s)
+		c.writeCached(s)
+	}
+}
+
+// maybeRotate rotates the output file once it has reached maxSize and
+// starts a new self-contained segment: a fresh header (with the segment
+// number incremented) followed by a replay of the init-section outputs,
+// flushed immediately so the new file never sits headerless on disk. If
+// the rotation fails it logs and keeps writing to the current file; the
+// next call tries again.
+func (c *Collector) maybeRotate() {
+	if c.maxSize <= 0 || c.writer.Size() < c.maxSize {
+		return
+	}
+	if err := c.writer.Rotate(c.maxFiles); err != nil {
+		log.Printf("warning: output rotation failed: %v", err)
+		return
+	}
+	c.segment++
+	log.Printf("rotated %s (segment %d, keeping at most %d files)",
+		c.writer.Path(), c.segment, c.maxFiles)
+
+	if err := c.WriteHeader(); err != nil {
+		log.Printf("warning: failed to write segment header: %v", err)
+	}
+	for _, s := range c.initCache {
+		c.writeCached(s)
+	}
+	if err := c.writer.Flush(); err != nil {
+		log.Printf("warning: flush failed: %v", err)
 	}
 }
 
@@ -221,12 +296,25 @@ func (c *Collector) Run(stop <-chan struct{}) error {
 	// Install tools (best effort, like the shell script).
 	installTools()
 
+	// A pre-existing file that is already over the limit (a restart on
+	// top of a long capture) is rotated right away so the header below
+	// lands in a fresh file. No replay is needed here: the header and the
+	// init collection follow immediately.
+	if c.maxSize > 0 && c.writer.Size() >= c.maxSize {
+		if err := c.writer.Rotate(c.maxFiles); err != nil {
+			log.Printf("warning: output rotation failed: %v", err)
+		} else {
+			log.Printf("rotated %s at startup (keeping at most %d files)",
+				c.writer.Path(), c.maxFiles)
+		}
+	}
+
 	if err := c.WriteHeader(); err != nil {
 		return fmt.Errorf("writing header: %w", err)
 	}
 
 	// One-time init collection.
-	c.collectAll(initSources(), 0)
+	c.collectInit()
 	if err := c.writer.Flush(); err != nil {
 		return fmt.Errorf("flushing init data: %w", err)
 	}
@@ -234,6 +322,7 @@ func (c *Collector) Run(stop <-chan struct{}) error {
 	var seq int64
 	for {
 		if seq%3 == 0 {
+			c.maybeRotate()
 			c.collectASection(seq)
 		}
 

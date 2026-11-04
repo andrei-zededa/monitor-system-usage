@@ -172,6 +172,12 @@ func collectPingSamples(filename string) (*pingFile, error) {
 
 	pf := &pingFile{Samples: make(map[string][]pingSample)}
 	addRun := func(h *msuformat.Header) {
+		// A rotated segment continues the same collector run: the ping
+		// monitors (and their cumulative counters) kept running across
+		// the rotation, so it must not start a new run.
+		if h.Segment > 0 {
+			return
+		}
 		pf.Runs = append(pf.Runs, pingRun{
 			Start:    time.Unix(0, h.TS).UTC(),
 			Interval: time.Duration(h.IntervalNS),
