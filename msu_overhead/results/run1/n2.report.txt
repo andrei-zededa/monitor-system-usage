@@ -1,0 +1,75 @@
+==============================================================================
+node 6a29ce69-4097-4c4b-a625-e05693750138   (results/run1/n2)
+msu-collect: /persist/msu-collect/msu-collect -interval 10 -o /persist/msu-collect/msu.cbor -max-size 200M -max-files 3
+init section wall time: 122.0 s (33 samples, 26 kB raw output)
+
+-- one-time init section ----------------------------------------
+  CPU: 59.44 s (user 15.06 / sys 43.55)   proc-tree ticks: 59.42 s
+  process I/O: wchar 51526.4 MB, write_bytes 791.3 MB, rchar 7.7 MB, read_bytes 1.8 MB, cancelled 0.0 MB
+  whole node vda during init: 2486 MB written in 460591 write I/Os, device busy 32% of the time
+  cgroup memory peak 285 MB at +63 s (tmpfs/shmem part peak 275 MB)
+  debug-container rootfs (tmpfs upper) used: 0.0 -> peak 272.3 -> 3.8 MB
+  children seen (peak RSS kB): {'apk': 46648, 'fio': 4388, 'sh': 1000, 'ethtool': 488}
+
+-- steady state, direct attribution (dedicated cgroup + /proc/<pid>) ------
+  A+B burst (n=44): wall 0.529 s (p95 0.770) | cpu 0.402 s (user 0.065, sys 0.345; self 0.125, children 0.278)
+      wchar 541.349 kB, write_bytes 331.869 kB, file +329.169 kB | rchar 1857.176 kB, syscr 8581.023, syscw 925.682
+  B   burst (n=88): wall 0.016 s (p95 0.023) | cpu 0.009 s (user 0.001, sys 0.006; self 0.009, children 0.000)
+      wchar 75.664 kB, write_bytes 76.847 kB, file +75.664 kB | rchar 62.979 kB, syscr 352.000, syscw 1.216
+  sections: A wall p50 0.47 s / p95 0.76 s / max 0.83 s, 1094 sources, 228 kB raw;  B wall p50 0.017 s / max 0.038 s, 137 sources, 63 kB raw
+  => per 30.6 s cycle (1 A + 3 B): CPU 0.421 s = 1.38% of one core (A alone 0.392 s, each B 0.009 s)
+     output volume 14.6 kB/s = 52.6 MB/h = 1.26 GB/day (from records; file-size delta 15.7 kB/s, write_bytes 15.9 kB/s);  /proc+pipe reads 64.9 kB/s
+     [on1, 284 s] cpu 1.33% of a core, file +15.5 kB/s, write_bytes 15.6 kB/s
+     [on2, 284 s] cpu 1.33% of a core, file +15.5 kB/s, write_bytes 15.6 kB/s
+     [on3, 284 s] cpu 1.33% of a core, file +15.5 kB/s, write_bytes 15.6 kB/s
+     [on4, 284 s] cpu 1.34% of a core, file +15.5 kB/s, write_bytes 15.6 kB/s
+
+-- memory (after init) --------------------------------------------
+  VmRSS_MB     min 11.6  p50 13.0  p95 13.2  max 13.2  (first 12.8 -> last 13.0)
+  RssAnon_MB   min 8.3  p50 9.7  p95 9.8  max 9.8  (first 9.5 -> last 9.6)
+  RssFile_MB   min 3.3  p50 3.4  p95 3.4  max 3.4  (first 3.3 -> last 3.4)
+  Pss_MB       min 11.6  p50 13.0  p95 13.1  max 13.2  (first 12.8 -> last 13.0)
+  VmHWM_MB     min 12.8  p50 13.1  p95 13.2  max 13.2  (first 12.8 -> last 13.1)
+  VmSize_MB    min 1201.5  p50 1201.5  p95 1201.5  max 1201.5  (first 1201.5 -> last 1201.5)
+  RssAnon trend: -26 kB/hour over 2272 s; threads 7..8; swap max 0 kB
+  cgroup (process tree): rss p50 10.1 / max 11.3 MB; kmem p50 4.0 MB; page cache 7.9 -> 29.7 MB; shmem(tmpfs) last 3.8 MB
+  children caught by the 1 Hz poll (peak RSS kB): {'ps': 2192, 'ip': 1580, 'ethtool': 1252, 'tc': 256, 'iptables': 0, 'ip6tables': 0}
+  per-second watermark minus cache/shmem (tree anon+kernel, incl. short-lived children): p50 12.0 / p95 12.5 / max 18.2 MB
+
+-- system-wide windows (node counters; msu-collect running vs SIGSTOPped) --
+  win       secs busy cores cpu0 busy%  cpu0 sys%    iowait%   PSI cpu%    PSI io%    wr MB/s    wr IOPS      util%    forks/s
+  base       297      0.433       30.7       14.8       0.36       11.6       3.01      0.224       52.1       0.88       36.1
+  init       121      0.956       76.4       50.3       3.59       31.6      17.80     20.543     3805.7      32.97       34.6
+  on0        157      0.460       33.0       16.2       0.35       13.4       3.27      0.260       49.2       0.82       44.0
+  on1        289      0.445       32.3       15.8       0.35       13.6       2.87      0.226       49.5       0.86       43.0
+  off1       297      0.437       31.2       14.6       0.40       12.5       2.91      0.215       49.8       0.86       36.1
+  on2        289      0.442       31.9       15.5       0.32       12.9       2.89      0.219       46.2       0.80       44.0
+  off2       297      0.437       30.9       14.7       0.37       12.2       3.04      0.200       44.5       0.85       36.3
+  on3        289      0.452       32.8       16.0       0.29       12.9       3.08      0.218       46.3       0.84       44.2
+  off3       297      0.432       30.9       15.1       0.37       12.6       3.03      0.209       47.1       0.80       35.7
+  on4        289      0.458       32.8       16.5       0.33       13.0       3.00      0.228       48.8       0.84       44.2
+  on - off (mean of windows; paired diff ± sd across off windows):
+    busy cores  on 0.449  off 0.435  diff +0.014   paired +0.013 ± 0.009
+    cpu0 busy%  on 32.4  off 31.0  diff +1.5   paired +1.4 ± 0.5
+    cpu0 sys%   on 15.9  off 14.8  diff +1.1   paired +1.1 ± 0.1
+    iowait%     on 0.32  off 0.38  diff -0.06   paired -0.06 ± 0.00
+    PSI cpu%    on 13.1  off 12.4  diff +0.7   paired +0.6 ± 0.2
+    PSI io%     on 2.96  off 2.99  diff -0.03   paired -0.03 ± 0.03
+    wr MB/s     on 0.223  off 0.208  diff +0.015   paired +0.013 ± 0.006
+    wr IOPS     on 47.7  off 47.2  diff +0.6   paired +0.1 ± 1.8
+    util%       on 0.83  off 0.84  diff -0.00   paired -0.01 ± 0.04
+    forks/s     on 43.9  off 36.1  diff +7.8   paired +7.9 ± 0.6
+
+-- what the output consists of (share of raw bytes, loop sections) --------
+   34.7%  [B] cat /sys/fs/cgroup/**/memory.stat                       9177 samples      6872 kB
+   11.4%  [A] ethtool -k <if>                                         1248 samples      2257 kB
+   10.8%  [A] ps auxwww                                                 48 samples      2135 kB
+    9.0%  [A] iptables -t nat -vnL                                      48 samples      1783 kB
+    8.0%  [A] ip -d -s addr show <if>                                 1248 samples      1582 kB
+    3.1%  [B] cat /sys/fs/cgroup/**/cpu.stat                          8946 samples       624 kB
+    2.7%  [A] iptables -vnL                                             48 samples       535 kB
+    2.6%  [B] cat /proc/vmstat                                         142 samples       513 kB
+    2.2%  [A] ip6tables -vnL                                            48 samples       435 kB
+    1.5%  [B] cat /proc/diskstats                                      142 samples       300 kB
+  sources recording errors: cat /sys/class/net/<if>/queues/** x1632; ethtool --phy-statistics <if> x1248; ethtool -g <if> x1056; ethtool -c <if> x1056; ethtool -l <if> x624; ethtool -S <if> x624
+  final output files: {'/persist/msu-collect/msu.cbor': 22237705}

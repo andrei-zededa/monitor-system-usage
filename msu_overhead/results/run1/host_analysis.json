@@ -1,0 +1,482 @@
+{
+ "qemu": {
+  "n1": [
+   {
+    "win": "base",
+    "elapsed_s": 294.9944701194763,
+    "qemu_cores": 0.9082882126281251,
+    "vcpu0_cores": 0.4687884486241077,
+    "vcpu_other_cores": 0.40187194001292914,
+    "non_vcpu_cores": 0.03762782399108833,
+    "qemu_write_MBps": 0.2344066720030174,
+    "qemu_read_MBps": 0.21299599268607314
+   },
+   {
+    "win": "init",
+    "elapsed_s": 282.77747869491577,
+    "qemu_cores": 1.2478009268223387,
+    "vcpu0_cores": 0.6483543203163031,
+    "vcpu_other_cores": 0.48589442353801704,
+    "non_vcpu_cores": 0.11355218296801839,
+    "qemu_write_MBps": 7.031427966529038,
+    "qemu_read_MBps": 0.2086548061476186
+   },
+   {
+    "win": "on1",
+    "elapsed_s": 284.8641963005066,
+    "qemu_cores": 0.9201577572896754,
+    "vcpu0_cores": 0.48577533364010866,
+    "vcpu_other_cores": 0.3978737990661217,
+    "non_vcpu_cores": 0.03650862458344506,
+    "qemu_write_MBps": 0.2625709266779729,
+    "qemu_read_MBps": 0.20220880246822917
+   },
+   {
+    "win": "off1",
+    "elapsed_s": 284.82109093666077,
+    "qemu_cores": 0.8949828791179215,
+    "vcpu0_cores": 0.46537986201828296,
+    "vcpu_other_cores": 0.3942123795353663,
+    "non_vcpu_cores": 0.03539063756427219,
+    "qemu_write_MBps": 0.22496131796029417,
+    "qemu_read_MBps": 0.16180015267987405
+   },
+   {
+    "win": "on2",
+    "elapsed_s": 282.77267575263977,
+    "qemu_cores": 0.9135960513595992,
+    "vcpu0_cores": 0.4848771177592114,
+    "vcpu_other_cores": 0.3931426532075817,
+    "non_vcpu_cores": 0.03557628039280614,
+    "qemu_write_MBps": 0.2690323872259423,
+    "qemu_read_MBps": 0.19289852477725047
+   },
+   {
+    "win": "off2",
+    "elapsed_s": 284.87422823905945,
+    "qemu_cores": 0.8869177165018028,
+    "vcpu0_cores": 0.46101046350107566,
+    "vcpu_other_cores": 0.3912603842368833,
+    "non_vcpu_cores": 0.03464686876384382,
+    "qemu_write_MBps": 0.20812553092814567,
+    "qemu_read_MBps": 0.1710295813741135
+   },
+   {
+    "win": "on3",
+    "elapsed_s": 282.76363158226013,
+    "qemu_cores": 0.9073656274829671,
+    "vcpu0_cores": 0.4853523744621835,
+    "vcpu_other_cores": 0.38873457447452053,
+    "non_vcpu_cores": 0.033278678546263096,
+    "qemu_write_MBps": 0.2735894696468223,
+    "qemu_read_MBps": 0.2013063408525382
+   },
+   {
+    "win": "off3",
+    "elapsed_s": 284.79902148246765,
+    "qemu_cores": 0.8964567317367591,
+    "vcpu0_cores": 0.4672768863715793,
+    "vcpu_other_cores": 0.3951558520608471,
+    "non_vcpu_cores": 0.0340239933043327,
+    "qemu_write_MBps": 0.22154143533068332,
+    "qemu_read_MBps": 0.18949817916885767
+   },
+   {
+    "win": "on4",
+    "elapsed_s": 282.78756499290466,
+    "qemu_cores": 0.9104360724152062,
+    "vcpu0_cores": 0.4861953530504417,
+    "vcpu_other_cores": 0.3907173216855284,
+    "non_vcpu_cores": 0.03352339767923607,
+    "qemu_write_MBps": 0.26846781612163484,
+    "qemu_read_MBps": 0.1890065569231839
+   }
+  ],
+  "n2": [
+   {
+    "win": "base",
+    "elapsed_s": 294.9944701194763,
+    "qemu_cores": 0.642486619912699,
+    "vcpu0_cores": 0.3687865740531975,
+    "vcpu_other_cores": 0.2417333449373427,
+    "non_vcpu_cores": 0.03196670092215881,
+    "qemu_write_MBps": 0.2393636191600531,
+    "qemu_read_MBps": 0.19540369003071104
+   },
+   {
+    "win": "init",
+    "elapsed_s": 282.77747869491577,
+    "qemu_cores": 1.0068340707824515,
+    "vcpu0_cores": 0.5898984628120569,
+    "vcpu_other_cores": 0.31678618966910893,
+    "non_vcpu_cores": 0.10014941830128554,
+    "qemu_write_MBps": 7.186358324498835,
+    "qemu_read_MBps": 0.223632179945372
+   },
+   {
+    "win": "on1",
+    "elapsed_s": 284.8641963005066,
+    "qemu_cores": 0.655610646846558,
+    "vcpu0_cores": 0.38449900486776345,
+    "vcpu_other_cores": 0.23906128212813557,
+    "non_vcpu_cores": 0.03205035985065896,
+    "qemu_write_MBps": 0.2562442628732356,
+    "qemu_read_MBps": 0.18466668919145757
+   },
+   {
+    "win": "off1",
+    "elapsed_s": 284.82109093666077,
+    "qemu_cores": 0.6372772444733197,
+    "vcpu0_cores": 0.3705835113996964,
+    "vcpu_other_cores": 0.23688554726800112,
+    "non_vcpu_cores": 0.029808185805622167,
+    "qemu_write_MBps": 0.22963512914338535,
+    "qemu_read_MBps": 0.18219235039563808
+   },
+   {
+    "win": "on2",
+    "elapsed_s": 282.77267575263977,
+    "qemu_cores": 0.6494262555998948,
+    "vcpu0_cores": 0.3769812614188019,
+    "vcpu_other_cores": 0.23824791352518465,
+    "non_vcpu_cores": 0.03419708065590821,
+    "qemu_write_MBps": 0.2550687183902233,
+    "qemu_read_MBps": 0.16853452998297735
+   },
+   {
+    "win": "off2",
+    "elapsed_s": 284.87422823905945,
+    "qemu_cores": 0.6347011490567995,
+    "vcpu0_cores": 0.36703916899164296,
+    "vcpu_other_cores": 0.23670094840384928,
+    "non_vcpu_cores": 0.03096103166130726,
+    "qemu_write_MBps": 0.21561661221405684,
+    "qemu_read_MBps": 0.18394127234292004
+   },
+   {
+    "win": "on3",
+    "elapsed_s": 282.76363158226013,
+    "qemu_cores": 0.6551054637523671,
+    "vcpu0_cores": 0.385657799731136,
+    "vcpu_other_cores": 0.24203961314625352,
+    "non_vcpu_cores": 0.027408050874977552,
+    "qemu_write_MBps": 0.256235724497413,
+    "qemu_read_MBps": 0.19187621723628992
+   },
+   {
+    "win": "off3",
+    "elapsed_s": 284.79902148246765,
+    "qemu_cores": 0.6450864860549034,
+    "vcpu0_cores": 0.3724029648975781,
+    "vcpu_other_cores": 0.24080138914459653,
+    "non_vcpu_cores": 0.031882132012728714,
+    "qemu_write_MBps": 0.22566908996194185,
+    "qemu_read_MBps": 0.18201950178818024
+   },
+   {
+    "win": "on4",
+    "elapsed_s": 282.78756499290466,
+    "qemu_cores": 0.6610615993835883,
+    "vcpu0_cores": 0.38640312915718783,
+    "vcpu_other_cores": 0.24166550605474713,
+    "non_vcpu_cores": 0.03299296417165343,
+    "qemu_write_MBps": 0.26170361487379007,
+    "qemu_read_MBps": 0.19168616555455711
+   }
+  ],
+  "n3": [
+   {
+    "win": "base",
+    "elapsed_s": 294.9944701194763,
+    "qemu_cores": 0.5366541275701966,
+    "vcpu0_cores": 0.34909128960380803,
+    "vcpu_other_cores": 0.15793516394097315,
+    "non_vcpu_cores": 0.02962767402541544,
+    "qemu_write_MBps": 0.224617742743325,
+    "qemu_read_MBps": 0.19730593585848105
+   },
+   {
+    "win": "init",
+    "elapsed_s": 282.77747869491577,
+    "qemu_cores": 0.9129793546201592,
+    "vcpu0_cores": 0.5655683781399933,
+    "vcpu_other_cores": 0.23827923040750792,
+    "non_vcpu_cores": 0.10913174607265796,
+    "qemu_write_MBps": 6.9410857224511,
+    "qemu_read_MBps": 0.21762095158360445
+   },
+   {
+    "win": "on1",
+    "elapsed_s": 284.8641963005066,
+    "qemu_cores": 0.5530003490990484,
+    "vcpu0_cores": 0.36670105038333395,
+    "vcpu_other_cores": 0.15761896574968115,
+    "non_vcpu_cores": 0.02868033296603323,
+    "qemu_write_MBps": 0.2431883293852777,
+    "qemu_read_MBps": 0.19284821579349284
+   },
+   {
+    "win": "off1",
+    "elapsed_s": 284.82109093666077,
+    "qemu_cores": 0.5463780771579418,
+    "vcpu0_cores": 0.36078788850244253,
+    "vcpu_other_cores": 0.15743216154583028,
+    "non_vcpu_cores": 0.02815802710966897,
+    "qemu_write_MBps": 0.2182166488991564,
+    "qemu_read_MBps": 0.17606606250641701
+   },
+   {
+    "win": "on2",
+    "elapsed_s": 282.77267575263977,
+    "qemu_cores": 0.5516091665675865,
+    "vcpu0_cores": 0.3684938784225062,
+    "vcpu_other_cores": 0.1557434779820266,
+    "non_vcpu_cores": 0.027371810163053678,
+    "qemu_write_MBps": 0.23870051736910045,
+    "qemu_read_MBps": 0.20573235318850258
+   },
+   {
+    "win": "off2",
+    "elapsed_s": 284.87422823905945,
+    "qemu_cores": 0.5345516894993055,
+    "vcpu0_cores": 0.3507161761089809,
+    "vcpu_other_cores": 0.15792934404106748,
+    "non_vcpu_cores": 0.025906169349257158,
+    "qemu_write_MBps": 0.20491917559847547,
+    "qemu_read_MBps": 0.17187789960034913
+   },
+   {
+    "win": "on3",
+    "elapsed_s": 282.76363158226013,
+    "qemu_cores": 0.5404513980276222,
+    "vcpu0_cores": 0.3574009834097075,
+    "vcpu_other_cores": 0.15691551191261352,
+    "non_vcpu_cores": 0.026134902705301166,
+    "qemu_write_MBps": 0.24115621806958742,
+    "qemu_read_MBps": 0.18674831591501206
+   },
+   {
+    "win": "off3",
+    "elapsed_s": 284.79902148246765,
+    "qemu_cores": 0.532305199683885,
+    "vcpu0_cores": 0.34831580348708047,
+    "vcpu_other_cores": 0.1578305984550833,
+    "non_vcpu_cores": 0.02615879774172125,
+    "qemu_write_MBps": 0.21584613486385973,
+    "qemu_read_MBps": 0.1836590579831749
+   },
+   {
+    "win": "on4",
+    "elapsed_s": 282.78756499290466,
+    "qemu_cores": 0.5494230271543176,
+    "vcpu0_cores": 0.3647614420478075,
+    "vcpu_other_cores": 0.1576094762197846,
+    "non_vcpu_cores": 0.02705210888672538,
+    "qemu_write_MBps": 0.24516246321417814,
+    "qemu_read_MBps": 0.19210621231298858
+   }
+  ]
+ },
+ "lv": {
+  "dm-0": [
+   {
+    "win": "base",
+    "write_MBps": 0.2344066720030174,
+    "write_iops": 37.305784056029395,
+    "util_pct": 0.21254635713884992,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "init",
+    "write_MBps": 7.028878626308145,
+    "write_iops": 904.5557700723604,
+    "util_pct": 1.4583905405173088,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on1",
+    "write_MBps": 0.2625709266779729,
+    "write_iops": 35.10093627017955,
+    "util_pct": 0.23098725938371983,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off1",
+    "write_MBps": 0.22496131796029417,
+    "write_iops": 35.40819244401647,
+    "util_pct": 0.18889050604740565,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on2",
+    "write_MBps": 0.26903238722594225,
+    "write_iops": 33.846976107311,
+    "util_pct": 0.21996467598733097,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off2",
+    "write_MBps": 0.20812553092814567,
+    "write_iops": 31.894777060616562,
+    "util_pct": 0.197982107221965,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on3",
+    "write_MBps": 0.2735894696468223,
+    "write_iops": 33.43428554477909,
+    "util_pct": 0.22739840919497517,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off3",
+    "write_MBps": 0.22138323253993825,
+    "write_iops": 34.09070701669419,
+    "util_pct": 0.19873663787670115,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on4",
+    "write_MBps": 0.26838090989575253,
+    "write_iops": 35.17835022289471,
+    "util_pct": 0.20934442432603206,
+    "flush_per_s": 0.0
+   }
+  ],
+  "dm-1": [
+   {
+    "win": "base",
+    "write_MBps": 0.2393775041660952,
+    "write_iops": 37.41087077168019,
+    "util_pct": 0.20135970676312095,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "init",
+    "write_MBps": 7.18462013798459,
+    "write_iops": 986.6733421900917,
+    "util_pct": 1.5386656745370542,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on1",
+    "write_MBps": 0.2562442628732356,
+    "write_iops": 35.631013415573804,
+    "util_pct": 0.20816936901906666,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off1",
+    "write_MBps": 0.22963512914338535,
+    "write_iops": 35.68204856802572,
+    "util_pct": 0.20995636174042487,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on2",
+    "write_MBps": 0.2550687183902233,
+    "write_iops": 33.61710948449466,
+    "util_pct": 0.19874621849659163,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off2",
+    "write_MBps": 0.21561661221405684,
+    "write_iops": 32.11592728676876,
+    "util_pct": 0.19903520353697546,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on3",
+    "write_MBps": 0.256235724497413,
+    "write_iops": 33.642940383698274,
+    "util_pct": 0.2252764955788479,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off3",
+    "write_MBps": 0.22566908996194185,
+    "write_iops": 33.908122119705,
+    "util_pct": 0.19662988906528733,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on4",
+    "write_MBps": 0.26171809924477046,
+    "write_iops": 35.45063942345391,
+    "util_pct": 0.2086371796492549,
+    "flush_per_s": 0.0
+   }
+  ],
+  "dm-2": [
+   {
+    "win": "base",
+    "write_MBps": 0.22463162774936712,
+    "write_iops": 37.09222073067457,
+    "util_pct": 0.19593587627791903,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "init",
+    "write_MBps": 6.9403180234073085,
+    "write_iops": 906.8650063064966,
+    "util_pct": 1.4654632395498854,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on1",
+    "write_MBps": 0.2431883293852777,
+    "write_iops": 35.53623140944371,
+    "util_pct": 0.20852041348621517,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off1",
+    "write_MBps": 0.2182166488991564,
+    "write_iops": 35.61182904904899,
+    "util_pct": 0.19450806756554412,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on2",
+    "write_MBps": 0.23870051736910047,
+    "write_iops": 33.10786650471692,
+    "util_pct": 0.21395277969828813,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off2",
+    "write_MBps": 0.20491917559847547,
+    "write_iops": 32.11592728676876,
+    "util_pct": 0.18639804775685004,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on3",
+    "write_MBps": 0.24115621806958742,
+    "write_iops": 33.572209929827366,
+    "util_pct": 0.1987525753772567,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "off3",
+    "write_MBps": 0.21584613486385976,
+    "write_iops": 33.85194215140063,
+    "util_pct": 0.19838551307479882,
+    "flush_per_s": 0.0
+   },
+   {
+    "win": "on4",
+    "write_MBps": 0.24516246321417814,
+    "write_iops": 35.22432112688522,
+    "util_pct": 0.20121111054309498,
+    "flush_per_s": 0.0
+   }
+  ]
+ },
+ "specs": {
+  "n1": "/dev/vg_nvme0/reserve1",
+  "n2": "/dev/vg_nvme1/reserve1",
+  "n3": "/dev/vg_nvme1/reserve2"
+ }
+}

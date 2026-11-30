@@ -65,6 +65,11 @@ type Config struct {
 	PingInterval time.Duration
 	PingTimeout  time.Duration
 
+	// K3s additionally collects K3s / Kubernetes, etcd and Longhorn state
+	// in every A section by running kubectl and etcdctl (see k3s.go for
+	// the command list). Only useful on a K3s node.
+	K3s bool
+
 	// MaxSize, when > 0, enables logrotate-style rotation of the output
 	// file: once it reaches MaxSize bytes (checked at every A-section
 	// boundary) it is renamed to "<path>.1", older files shift to ".2",
@@ -123,6 +128,9 @@ func Run(ctx context.Context, cfg Config) error {
 		cfg.CmdLine, cfg.Env, cfg.IncludeEnv, cfg.Version)
 	if cfg.MaxSize > 0 {
 		c.SetRotation(cfg.MaxSize, cfg.MaxFiles)
+	}
+	if cfg.K3s {
+		c.EnableK3s()
 	}
 
 	for _, ip := range cfg.PingTargets {

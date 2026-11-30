@@ -71,6 +71,7 @@ short.
 | `-ping-timeout` | `500ms` | How long to wait for a reply before counting a request as `lost`. |
 | `-max-size` | `0` (off) | Rotate the output file logrotate-style once it reaches this size (`200M`, `2G`, bytes). Checked every A section and at startup. Requires `-o`. |
 | `-max-files` | `3` | Files kept when rotating, including the current one: `msu.cbor`, `msu.cbor.1`, `msu.cbor.2`. |
+| `-k3s` | off | Also run `kubectl` / `etcdctl` in every A section: nodes, pods, controllers, storage objects, warning events, `top`, API server readiness, KubeVirt VMIs, Longhorn node/disk/volume/engine/replica state, etcd status and health. Samples have cmd `kubectl ...` / `etcdctl ...` regardless of how the tool is reached on the node. |
 | `-dump` | (none) | Read a CBOR file and print samples as human-readable text on stdout, then exit. Mutually exclusive with collection. |
 | `-version` | | Print version and exit. |
 
@@ -86,17 +87,26 @@ short.
   `ip route show table all`, conntrack count/max, and per-interface
   `ip -d -s addr show`, `ethtool -k/-l/-c/-g/-S/--phy-statistics`,
   `tc -s qdisc/class`, plus per-queue sysfs files. Repeated inside
-  each namespace passed via `-n`.
+  each namespace passed via `-n`. Also `cat /proc/*/io`, one table of the
+  per-process I/O counters (pid, rchar, wchar, syscr, syscw, read_bytes,
+  write_bytes, cancelled_write_bytes, comm), and, while a ZFS pool is
+  imported, `<pool>/txgs`, `zpool iostat -v -l -q -p`, `zpool iostat -w -p`
+  and `zpool status -s -p`. With `-k3s`, the A section ends with
+  13 `kubectl` / `etcdctl` samples (cluster, etcd, KubeVirt and Longhorn
+  state); the full list is in `cmd/msu-collect/README.md`.
 - **B sections** (every interval, default 10s): lightweight high-frequency
   state — `/proc/{stat,meminfo,loadavg,vmstat,diskstats,net/softnet_stat}`,
   `/proc/pressure/{cpu,memory,io}` (PSI), discovered cgroup files
   (`cpu.stat`, `memory.stat`, plus v2's `memory.current` / `io.stat`),
+  the ZFS kstats while a pool is imported (`arcstats`, `zil`, `dmu_tx`,
+  `<pool>/state`, `<pool>/iostats`, `<pool>/objset-*`),
   and full per-QEMU coverage: process-level
   (`/proc/<pid>/{stat,statm,status,wchan,sched,schedstat}`), every
   in-process thread (`/proc/<pid>/task/<tid>/{stat,comm}`, including
   the named vCPU threads like `CPU 0/KVM`), AND associated kernel
-  threads with their own PIDs (`vhost-<pid>`, `kvm-pit/<pid>`,
-  `kvm-nx-lpage-recovery-<pid>`). Kernel-thread coverage is what makes
+  threads with their own PIDs (`vhost-<pid>`, `kvm-pit/<pid>`). QEMU is
+  recognised as `qemu-system-*` (EVE-OS with KVM) or `qemu-kvm` (KubeVirt /
+  EVE-K); on kernels from 6.4 the vhost workers are in-process threads. Kernel-thread coverage is what makes
   vhost CPU attribution possible. With `-ping`, each target also gets a
   `ping <ip>` sample per B section: `key value` lines with cumulative
   `tx`/`rx`/`lost`/`late` counters and `rtt_sum_us`/`rtt_sumsq_us`, plus
@@ -126,6 +136,9 @@ msu-collect -o /persist/msu.cbor -max-size 200M -max-files 5
 
 # Correlate packet loss / latency to the gateway with the system counters.
 msu-collect -ping 192.168.1.1 -o /tmp/msu.cbor
+
+# K3s / EVE-K node: also snapshot cluster, etcd and Longhorn state every A section.
+msu-collect -k3s -o /persist/msu.cbor -max-size 200M
 msu -command "ping 192.168.1.1" -field-pattern '^lost ' -section-type B /tmp/msu.cbor
 ```
 
@@ -411,7 +424,8 @@ The unified report contains, in order:
    total + per-CPU).
 3. Per system: an Interface Traffic & Drops chart from `/proc/net/dev`.
 4. Per system: a QEMU & vhost Thread CPU % chart — **rendered only if
-   `qemu-system` processes were seen in the `ps auxwww` output**.
+   QEMU processes (`qemu-system-*` or `qemu-kvm`) were seen in the
+   `ps auxwww` output**.
 5. (If `-iperf-json`/`-params-json` provided) rate-step charts:
    Throughput vs Load, CPU Usage vs Load (Key Cores), SoftIRQ Rate vs
    Load.

@@ -1,0 +1,4 @@
+ENODE_001 45385 6 16G [12, 13, 14, 15, 16, 17] 2e7e32bc
+ENODE01_resources cpus [12, 13, 14, 15, 16, 17] mem_gb 16 ['/dev/vg_nvme0/reserve1']
+ENODE02_resources cpus [6, 7, 8, 9, 10, 11] mem_gb 16 ['/dev/vg_nvme1/reserve1']
+ENODE03_resources cpus [0, 1, 2, 3, 4, 5] mem_gb 16 ['/dev/vg_nvme1/reserve2']

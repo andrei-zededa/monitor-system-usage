@@ -118,8 +118,11 @@ The collector captures a snapshot of system state, organized into two tiers:
 - CPU time per core (`/proc/stat`)
 - Memory breakdown (`/proc/meminfo`, `/proc/vmstat`)
 - Load averages, disk I/O, pressure stall info (PSI)
+- ZFS, when a pool is imported: ARC, intent log and transaction statistics,
+  pool state, per-dataset / per-zvol I/O counters
 - Cgroup CPU/memory/IO stats (v1 and v2)
-- Per-QEMU process: `/proc/<pid>/stat`, status, scheduler stats
+- Per-QEMU process (`qemu-system-*` or `qemu-kvm`): `/proc/<pid>/stat`, status,
+  scheduler stats, I/O counters
 - Per-QEMU thread: `/proc/<pid>/task/<tid>/stat`
 - Associated kernel threads (vhost-*, kvm-*)
 - ICMP echo (ping) counters for every `-ping <IPv4>` target: requests
@@ -128,6 +131,9 @@ The collector captures a snapshot of system state, organized into two tiers:
 
 ### A-Section (every 30s — comprehensive, heavier)
 - Full process listing (`ps auxwww`)
+- Per-process I/O counters (what `iotop` works from)
+- ZFS, when a pool is imported: transaction group history, `zpool iostat`
+  with latencies, queues and latency histograms, `zpool status`
 - Interrupt and softirq distribution
 - Network stack counters (6 `/proc/net/*` files)
 - Firewall rules with packet/byte counters
@@ -136,3 +142,7 @@ The collector captures a snapshot of system state, organized into two tiers:
 - Sysfs per-interface and per-queue counters
 - Conntrack state
 - All of the above repeated per monitored network namespace
+- With `-k3s`: Kubernetes nodes, pods, controllers, storage objects, warning
+  events and resource usage (`kubectl`), embedded etcd status and health
+  (`etcdctl`), KubeVirt VM instances, and Longhorn node/disk, volume, engine
+  and replica state

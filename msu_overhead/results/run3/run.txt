@@ -1,0 +1,4 @@
+run=run3 t0=1796050893 (15:01:33Z) total=2700s end=15:46:33Z
+base=300 init=300 win=300 cycles=3
+msu_cmd=/persist/msu-collect/msu-collect -interval 10 -o /persist/msu-collect/msu.cbor -max-size 200M -max-files 3
+host_specs=n1=1351654=/dev/vg_nvme0/reserve1,/dev/vg_nvme1/reserve1 n2=1351646=/dev/vg_nvme0/reserve2,/dev/vg_nvme1/reserve2 n3=1351657=/dev/vg_nvme0/reserve3,/dev/vg_nvme1/reserve3 

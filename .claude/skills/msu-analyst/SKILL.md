@@ -130,7 +130,7 @@ Open it in a browser. The report contains these chart sections:
 2. **Softirq & Network Rates** — NET_RX/NET_TX softirq events/s (total and per-CPU), softnet processed/drops/squeeze rates.
 3. **Interface Traffic & Drops** — Per-interface rx/tx packets/s, Mbps, and drop/error rates from /proc/net/dev.
 4. **ICMP Ping Loss & RTT** — Rendered **only if the collector ran with `-ping`**. Per target: loss % per sampling interval (visible), mean RTT ms (visible) and max RTT ms (hidden by default).
-5. **QEMU & vhost Thread CPU %** — Rendered **only if `qemu-system` processes were seen in `ps auxwww`**. CPU time for qemu-system processes and the associated `vhost-<pid>` kernel threads (which run outside the QEMU cgroup — see `references/qemu-network-overhead.md`).
+5. **QEMU & vhost Thread CPU %** — Rendered **only if QEMU processes (`qemu-system-*`, or `qemu-kvm` as on KubeVirt / EVE-K) were seen in `ps auxwww`**. CPU time for qemu-system processes and the associated `vhost-<pid>` kernel threads (which run outside the QEMU cgroup — see `references/qemu-network-overhead.md`).
 
 ### Key Questions to Answer
 

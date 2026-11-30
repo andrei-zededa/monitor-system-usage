@@ -533,8 +533,46 @@ type psThreadInfo struct {
 	label   string // e.g. "qemu PID 5756", "vhost-5756 PID 5781"
 }
 
+// isQEMUCmdline reports whether cmd, the command column of ps, is a QEMU
+// system emulator: qemu-system-<arch> (EVE-OS with the KVM hypervisor runs
+// /usr/lib/xen/bin/qemu-system-x86_64) or qemu-kvm, the name of the same
+// binary on RHEL-family systems, which is what KubeVirt and therefore EVE-K
+// run (/usr/libexec/qemu-kvm).
+func isQEMUCmdline(cmd string) bool {
+	if strings.Contains(cmd, "qemu-system") {
+		return true
+	}
+	exe, _, _ := strings.Cut(cmd, " ")
+	return exe == "qemu-kvm" || strings.HasSuffix(exe, "/qemu-kvm")
+}
+
+// containsNumber reports whether s contains num as a complete decimal
+// number, i.e. not as part of a longer one: "[vhost-5756]" has 5756 but not
+// 575.
+func containsNumber(s, num string) bool {
+	isDigit := func(b byte) bool { return b >= '0' && b <= '9' }
+	for from := 0; ; {
+		i := strings.Index(s[from:], num)
+		if i < 0 {
+			return false
+		}
+		i += from
+		end := i + len(num)
+		if (i == 0 || !isDigit(s[i-1])) && (end == len(s) || !isDigit(s[end])) {
+			return true
+		}
+		from = i + 1
+	}
+}
+
 // parseQemuVhostFromPs extracts QEMU processes and their associated vhost/kvm
 // kernel threads from ps auxww output lines. Returns a map of label -> cumulative CPU seconds.
+//
+// Kernel threads are matched by the QEMU PID in their name. Two cases are
+// out of reach of ps: on kernels where the vhost workers are threads of the
+// QEMU process they are not listed at all, and for a QEMU that runs in a
+// pod (EVE-K) kvm-pit is named after the PID inside the pod. msu-collect
+// records both per QEMU process in its B sections.
 func parseQemuVhostFromPs(lines []string) map[string]float64 {
 	result := make(map[string]float64)
 	// First pass: find QEMU PIDs
@@ -545,7 +583,7 @@ func parseQemuVhostFromPs(lines []string) map[string]float64 {
 			continue
 		}
 		cmd := strings.Join(fields[10:], " ")
-		if strings.Contains(cmd, "qemu-system") {
+		if isQEMUCmdline(cmd) {
 			pid := fields[1]
 			qemuPIDs[pid] = true
 			timeSecs := parsePsTime(fields[9])
@@ -565,7 +603,7 @@ func parseQemuVhostFromPs(lines []string) map[string]float64 {
 			continue
 		}
 		for qpid := range qemuPIDs {
-			if strings.Contains(cmd, qpid) {
+			if containsNumber(cmd, qpid) {
 				pid := fields[1]
 				timeSecs := parsePsTime(fields[9])
 				// Extract thread name from [name]

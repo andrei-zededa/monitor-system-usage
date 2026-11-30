@@ -1,0 +1,85 @@
+{
+ "cgroups": [
+  "/sys/fs/cgroup/cpuacct/eve/services/debug/msu-collect",
+  "/sys/fs/cgroup/memory/eve/services/debug/msu-collect",
+  "/sys/fs/cgroup/blkio/eve/services/debug/msu-collect"
+ ],
+ "clk_tck": 100,
+ "hostname": "4f7b1975-cb22-40b9-a6b0-5dd708c73feb",
+ "msu_args": [
+  "/persist/msu-collect/msu-collect",
+  "-interval",
+  "10",
+  "-o",
+  "/persist/msu-collect/msu.cbor",
+  "-max-size",
+  "200M",
+  "-max-files",
+  "3"
+ ],
+ "pagesize": 4096,
+ "sample_period_ns": 1000000000,
+ "schedule": [
+  {
+   "action": "",
+   "at_s": 0,
+   "phase": "base"
+  },
+  {
+   "action": "start",
+   "at_s": 300,
+   "phase": "init"
+  },
+  {
+   "action": "cont",
+   "at_s": 600,
+   "phase": "on1"
+  },
+  {
+   "action": "stop",
+   "at_s": 900,
+   "phase": "off1"
+  },
+  {
+   "action": "cont",
+   "at_s": 1200,
+   "phase": "on2"
+  },
+  {
+   "action": "stop",
+   "at_s": 1500,
+   "phase": "off2"
+  },
+  {
+   "action": "cont",
+   "at_s": 1800,
+   "phase": "on3"
+  },
+  {
+   "action": "stop",
+   "at_s": 2100,
+   "phase": "off3"
+  },
+  {
+   "action": "cont",
+   "at_s": 2400,
+   "phase": "on4"
+  },
+  {
+   "action": "end",
+   "at_s": 2700,
+   "phase": "done"
+  }
+ ],
+ "self_cgroup": "13:name=systemd:/eve/services/debug\n12:pids:/eve/services/debug\n11:hugetlb:/eve/services/debug\n10:net_prio:/eve/services/debug\n9:perf_event:/eve/services/debug\n8:net_cls:/eve/services/debug\n7:freezer:/eve/services/debug\n6:devices:/eve/services/debug\n5:memory:/eve/services/debug\n4:blkio:/eve/services/debug\n3:cpuacct:/eve/services/debug\n2:cpu:/eve/services/debug\n1:cpuset:/eve/services/debug",
+ "statfs": [
+  "/",
+  "/persist"
+ ],
+ "t0_unix": 1796036379,
+ "watch": [
+  "/sys/fs/cgroup/memory/eve/services",
+  "/sys/fs/cgroup/memory/eve/services/debug",
+  "/sys/fs/cgroup/cpuacct/eve/services/debug"
+ ]
+}

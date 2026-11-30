@@ -112,6 +112,8 @@ func main() {
 		"Rotate the output file once it reaches this size, e.g. 200M or 2G (0 = never). Requires -o")
 	maxFiles := flag.Int("max-files", msucollect.DefaultMaxFiles,
 		"Number of output files to keep when rotating, including the current one")
+	k3s := flag.Bool("k3s", false,
+		"Also collect K3s/Kubernetes, etcd and Longhorn state in every A section (runs kubectl and etcdctl)")
 	flag.Parse()
 
 	if *showVer {
@@ -165,8 +167,8 @@ func main() {
 		cancel()
 	}()
 
-	fmt.Fprintf(os.Stderr, "msu-collect version=%s interval=%ds flush-interval=%d namespaces=%v env=%s ping=%v ping-interval=%s ping-timeout=%s max-size=%d max-files=%d\n",
-		version, *interval, *flushInterval, nsList, *includeEnv, pingTargets, *pingInterval, *pingTimeout, maxSize, *maxFiles)
+	fmt.Fprintf(os.Stderr, "msu-collect version=%s interval=%ds flush-interval=%d namespaces=%v env=%s ping=%v ping-interval=%s ping-timeout=%s max-size=%d max-files=%d k3s=%v\n",
+		version, *interval, *flushInterval, nsList, *includeEnv, pingTargets, *pingInterval, *pingTimeout, maxSize, *maxFiles, *k3s)
 
 	cfg := msucollect.Config{
 		Writer:       writer,
@@ -180,6 +182,7 @@ func main() {
 		PingTimeout:  *pingTimeout,
 		MaxSize:      int64(maxSize),
 		MaxFiles:     *maxFiles,
+		K3s:          *k3s,
 	}
 	if err := msucollect.Run(ctx, cfg); err != nil {
 		log.Fatal(err)

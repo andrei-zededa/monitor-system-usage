@@ -1,0 +1,102 @@
+==============================================================================
+node 602c900e-7632-4777-a53e-1812c8b87a18   (results/run2/n1)
+msu-collect: /persist/msu-collect/msu-collect -interval 10 -k3s -o /persist/msu-collect/msu.cbor -max-size 200M -max-files 3
+init section wall time: 121.5 s (61 samples, 32 kB raw output)
+
+-- one-time init section ----------------------------------------
+  CPU: 51.81 s (user 13.17 / sys 39.12)   proc-tree ticks: 51.79 s
+  process I/O: wchar 46052.2 MB, write_bytes 525.8 MB, rchar 6.6 MB, read_bytes 0.4 MB, cancelled 0.0 MB
+  whole node vda during init: 2185 MB written in 329392 write I/Os, device busy 36% of the time
+  cgroup memory peak 385 MB at +46 s (tmpfs/shmem part peak 275 MB)
+  debug-container rootfs (tmpfs upper) used: 3.8 -> peak 272.3 -> 3.8 MB
+  children seen (peak RSS kB): {'fio': 4420, 'sh': 1056, 'rm': 868, 'ethtool': 0}
+
+-- steady state, direct attribution (dedicated cgroup + /proc/<pid>) ------
+  A+B burst (n=37): wall 4.535 s (p95 5.111) | cpu 4.258 s (self 0.272, children 3.986) | of which inside the cgroup 1.117 s (user 0.206, sys 0.925)
+      wchar 2778.094 kB, write_bytes 692.113 kB, file +689.014 kB | rchar 9713.063 kB, syscr 34667.378, syscw 11645.405
+  B   burst (n=78): wall 0.027 s (p95 0.044) | cpu 0.016 s (self 0.016, children 0.000) | of which inside the cgroup 0.017 s (user 0.003, sys 0.012)
+      wchar 135.893 kB, write_bytes 136.743 kB, file +135.893 kB | rchar 125.548 kB, syscr 737.013, syscw 2.256
+  sections: A wall p50 4.40 s / p95 5.10 s / max 5.32 s, 2227 sources, 449 kB raw;  B wall p50 0.026 s / max 0.056 s, 291 sources, 125 kB raw
+  => per 34.6 s cycle (1 A + 3 B): CPU 4.291 s = 12.41% of one core (A alone 4.242 s, each B 0.016 s)
+     output volume 25.6 kB/s = 92.3 MB/h = 2.22 GB/day (from records; file-size delta 27.8 kB/s, write_bytes 27.9 kB/s);  /proc+pipe reads 288.1 kB/s
+     [on1, 284 s] cpu 11.82% of a core, file +27.5 kB/s, write_bytes 27.6 kB/s
+     [on2, 284 s] cpu 11.54% of a core, file +27.0 kB/s, write_bytes 27.1 kB/s
+     [on3, 284 s] cpu 12.35% of a core, file +27.7 kB/s, write_bytes 27.9 kB/s
+     [on4, 284 s] cpu 13.03% of a core, file +28.7 kB/s, write_bytes 28.9 kB/s
+  where an A pass spends its wall time (per pass):
+     0.347 s     20.2 kB  kubectl -n longhorn-system get nodes.longhorn.io,volumes.longhorn.io,engines.longhorn.io,r
+     0.299 s      0.7 kB  kubectl get nodes -o wide
+     0.294 s      3.6 kB  kubectl get pvc,pv,sc,volumeattachments -A -o wide
+     0.294 s     21.8 kB  kubectl get events -A --field-selector type!=Normal --sort-by=.lastTimestamp
+     0.293 s      9.4 kB  kubectl get pods -A -o wide
+     0.292 s     10.0 kB  kubectl get daemonsets,deployments,replicasets -A -o wide
+     0.277 s      9.5 kB  kubectl -n longhorn-system get nodes.longhorn.io -o yaml
+     0.257 s      0.9 kB  kubectl get vmi,vmirs -A -o wide
+
+-- -k3s sources ---------------------------------------------------
+  per A pass: 3.36 s wall, 85.1 kB of output, 0 failed samples in total
+     0.347 s (p95 0.422, max 0.498)     20.2 kB  kubectl -n longhorn-system get nodes.longhorn.io,volumes.longhorn.io,engines.l
+     0.299 s (p95 0.397, max 0.810)      0.7 kB  kubectl get nodes -o wide
+     0.294 s (p95 0.354, max 0.362)      3.6 kB  kubectl get pvc,pv,sc,volumeattachments -A -o wide
+     0.294 s (p95 0.351, max 0.396)     21.8 kB  kubectl get events -A --field-selector type!=Normal --sort-by=.lastTimestamp
+     0.293 s (p95 0.362, max 0.380)      9.4 kB  kubectl get pods -A -o wide
+     0.292 s (p95 0.363, max 0.387)     10.0 kB  kubectl get daemonsets,deployments,replicasets -A -o wide
+     0.277 s (p95 0.336, max 0.357)      9.5 kB  kubectl -n longhorn-system get nodes.longhorn.io -o yaml
+     0.257 s (p95 0.319, max 0.409)      0.9 kB  kubectl get vmi,vmirs -A -o wide
+     0.255 s (p95 0.307, max 0.330)      0.3 kB  kubectl top node
+     0.242 s (p95 0.311, max 0.348)      1.7 kB  kubectl get --raw /readyz?verbose
+     0.242 s (p95 0.308, max 0.341)      5.8 kB  kubectl top pod -A --sum
+     0.164 s (p95 0.224, max 0.250)      1.0 kB  etcdctl endpoint status --cluster -w table
+     0.102 s (p95 0.176, max 0.195)      0.3 kB  etcdctl endpoint health --cluster
+
+-- memory (after init) --------------------------------------------
+  VmRSS_MB     min 10.7  p50 12.8  p95 13.1  max 13.2  (first 11.0 -> last 12.7)
+  RssAnon_MB   min 7.4  p50 9.4  p95 9.8  max 9.9  (first 7.7 -> last 9.3)
+  RssFile_MB   min 3.3  p50 3.4  p95 3.4  max 3.4  (first 3.3 -> last 3.4)
+  Pss_MB       min 10.9  p50 12.8  p95 13.1  max 13.2  (first 11.0 -> last 12.8)
+  VmHWM_MB     min 11.0  p50 13.1  p95 13.1  max 13.2  (first 11.0 -> last 13.1)
+  VmSize_MB    min 1201.5  p50 1201.7  p95 1201.7  max 1201.7  (first 1201.5 -> last 1201.7)
+  RssAnon trend: -26 kB/hour over 2273 s; threads 7..8; swap max 0 kB
+  cgroup (process tree): rss p50 9.9 / max 16.7 MB; kmem p50 7.4 MB; page cache 86.7 -> 124.9 MB; shmem(tmpfs) last 3.8 MB
+  children caught by the 1 Hz poll (peak RSS kB): {'kubectl': 144016, 'etcdctl': 24504, 'ctr': 22928, 'msu-collect': 13420, 'ps': 2120, 'ip': 1572, 'tc': 1440, 'eve': 1352, 'iptables': 1344, 'ethtool': 1144, 'awk': 1032, 'iptables-restor': 680}
+  peak RSS per forked command, 10 Hz poll of VmHWM (kB): {'kubectl': 144744, 'etcdctl': 26076, 'ctr': 22892, 'msu-collect': 13452, 'ps': 2324, 'ip': 1604, 'iptables': 1544, 'tc': 1456}
+  per-second watermark minus cache/shmem (tree anon+kernel, incl. short-lived children): p50 16.6 / p95 23.4 / max 28.4 MB
+
+-- system-wide windows (node counters; msu-collect running vs SIGSTOPped) --
+  win       secs busy cores     cpu1-5 cpu0 busy%  cpu0 sys%    iowait%   PSI cpu%    PSI io%    wr MB/s    wr IOPS      util%    forks/s
+  base       297      0.625      0.217       40.9       17.8       0.38       15.3       2.76      0.200       46.5       0.76       40.7
+  init       121      0.981      0.227       75.5       48.0       3.99       33.1      14.81     18.056     2721.8      35.76       39.4
+  on0        158      0.766      0.301       46.5       21.6       0.44       16.7       2.99      0.237       50.3       0.85       65.2
+  on1        289      0.746      0.291       45.5       21.4       0.48       17.0       3.18      0.230       45.6       0.85       61.9
+  off1       297      0.635      0.214       42.1       18.2       0.41       16.3       2.82      0.216       50.5       0.88       41.0
+  on2        289      0.767      0.304       46.3       21.3       0.40       17.7       2.70      0.245       50.9       0.79       62.2
+  off2       298      0.615      0.207       40.9       18.4       0.37       15.4       2.81      0.208       47.3       0.82       40.2
+  on3        289      0.764      0.303       46.1       21.6       0.30       17.1       2.69      0.238       48.4       0.85       64.7
+  off3       298      0.622      0.209       41.3       17.8       0.41       16.5       3.08      0.212       48.0       0.87       40.7
+  on4        289      0.752      0.295       45.8       21.3       0.35       17.0       2.96      0.235       47.9       0.87       63.8
+  on - off (mean of windows; paired diff ± sd across off windows):
+    busy cores  on 0.758  off 0.624  diff +0.133   paired +0.136 ± 0.015
+    cpu1-5      on 0.298  off 0.210  diff +0.088   paired +0.090 ± 0.007
+    cpu0 busy%  on 45.9  off 41.4  diff +4.5   paired +4.6 ± 0.8
+    cpu0 sys%   on 21.4  off 18.2  diff +3.2   paired +3.3 ± 0.3
+    iowait%     on 0.38  off 0.40  diff -0.01   paired -0.02 ± 0.06
+    PSI cpu%    on 17.2  off 16.1  diff +1.1   paired +1.2 ± 0.7
+    PSI io%     on 2.88  off 2.90  diff -0.02   paired -0.08 ± 0.19
+    wr MB/s     on 0.237  off 0.212  diff +0.025   paired +0.027 ± 0.006
+    wr IOPS     on 48.2  off 48.6  diff -0.4   paired +0.1 ± 2.3
+    util%       on 0.84  off 0.85  diff -0.02   paired -0.02 ± 0.03
+    forks/s     on 63.1  off 40.6  diff +22.5   paired +22.6 ± 1.4
+
+-- what the output consists of (share of raw bytes, loop sections) --------
+   38.0%  [B] cat /sys/fs/cgroup/**/memory.stat                      17600 samples     13076 kB
+   11.6%  [A] ethtool -k <if>                                         2268 samples      3995 kB
+    8.6%  [A] ip -d -s addr show <if>                                 2268 samples      2955 kB
+    7.1%  [A] ps auxwww                                                 42 samples      2428 kB
+    4.5%  [A] iptables -t nat -vnL                                      42 samples      1560 kB
+    3.5%  [B] cat /sys/fs/cgroup/**/cpu.stat                         17360 samples      1202 kB
+    2.7%  [A] kubectl get events -A --field-selector type!=Normal       42 samples       914 kB
+    2.5%  [A] kubectl -n longhorn-system get nodes.longhorn.io,vol      42 samples       849 kB
+    1.8%  [A] bridge fdb show                                           42 samples       623 kB
+    1.6%  [A] ethtool -S <if>                                         2268 samples       547 kB
+  sources recording errors: ethtool --phy-statistics <if> x2268; ethtool -g <if> x2100; ethtool -c <if> x2100; cat /sys/class/net/<if>/queues/** x1428; ethtool -l <if> x546; ethtool -S <if> x546
+  final output files: {'/persist/msu-collect/msu.cbor': 39080819}

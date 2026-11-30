@@ -28,12 +28,20 @@ type Collector struct {
 
 	// Dynamic state refreshed each A section.
 	interfaces   []string
-	qemuPIDs     []int
+	procs        []procEntry // every process with its comm
+	qemus        []qemuProc
+	zfsPools     []string // imported ZFS pools
+	zfsBFiles    []string // their kstat files read every B section
+	zfsAFiles    []string // and the ones read every A section
 	cgroupPaths  []string
 	nsInterfaces map[string][]string // ns -> interfaces
 
 	// Continuous ICMP echo monitors, sampled in every B section.
 	pings []*PingMonitor
+
+	// k3s enables the K3s / Longhorn sources in every A section, see
+	// EnableK3s.
+	k3s bool
 
 	// Output rotation, see SetRotation. maxSize == 0 disables it.
 	maxSize  int64
@@ -139,9 +147,12 @@ func (c *Collector) runSource(src Source) (out, errMsg string) {
 			out, err = readFile(src.Path)
 		}
 	case "exec":
-		if src.NS != "" {
+		switch {
+		case src.NS != "":
 			out, err = runCmdInNS(src.NS, src.Args)
-		} else {
+		case src.Timeout > 0:
+			out, err = runCmdTimeout(src.Args, src.Timeout)
+		default:
 			out, err = runCmd(src.Args)
 		}
 	}
@@ -221,10 +232,13 @@ func (c *Collector) collectAll(sources []Source, seq int64) {
 	}
 }
 
-// refreshDynamicState re-discovers interfaces, QEMU PIDs, and cgroup paths.
+// refreshDynamicState re-discovers interfaces, processes (QEMU among them),
+// cgroup paths and ZFS pools.
 func (c *Collector) refreshDynamicState() {
 	c.interfaces = discoverInterfaces()
-	c.qemuPIDs = discoverQEMUPIDs()
+	c.procs = scanProcComms("/proc")
+	c.qemus = discoverQEMUFrom("/proc", c.procs)
+	c.refreshZFS()
 	c.cgroupPaths = discoverCgroupPaths(c.cgroupV)
 
 	for _, ns := range c.namespaces {
@@ -243,6 +257,9 @@ func (c *Collector) collectASection(seq int64) {
 	// Static A sources.
 	c.collectAll(staticASources(), seq)
 
+	// Per-process I/O counters.
+	c.collectProcIO(seq)
+
 	// Per-interface sources (root namespace).
 	for _, intf := range c.interfaces {
 		c.collectAll(interfaceSources(intf, ""), seq)
@@ -255,6 +272,14 @@ func (c *Collector) collectASection(seq int64) {
 			c.collectAll(interfaceSources(intf, ns), seq)
 		}
 	}
+
+	// ZFS: transaction group history and the zpool commands.
+	c.collectZFSASection(seq)
+
+	// K3s / Longhorn sources.
+	if c.k3s {
+		c.collectK3s(seq)
+	}
 }
 
 // collectBSection collects all B-section data.
@@ -265,9 +290,12 @@ func (c *Collector) collectBSection(seq int64) {
 	// Dynamic cgroup sources.
 	c.collectAll(cgroupSources(c.cgroupPaths), seq)
 
+	// ZFS kernel statistics.
+	c.collectAll(zfsBSources(c.zfsBFiles), seq)
+
 	// Per-QEMU process sources.
-	for _, pid := range c.qemuPIDs {
-		c.collectAll(qemuSources(pid), seq)
+	for _, q := range c.qemus {
+		c.collectAll(qemuSources(q), seq)
 	}
 
 	// Ping monitor counters.

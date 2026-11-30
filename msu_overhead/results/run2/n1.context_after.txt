@@ -1,0 +1,10 @@
+date=1796044670
+rootfs_df: overlay 8049208 3752 8045456 0% /
+persist_df: /dev/vda9 490160068 13553756 451634128 3% /hostfs/persist
+tools_after: fio=/usr/bin/fio ethtool=/usr/sbin/ethtool tc=/sbin/tc bridge=/sbin/bridge getconf=/usr/bin/getconf
+apk_installed_after=108
+upper_du_kb=3752
+msu_files: total 163720;drwxr-xr-x 2 root root 4096 Nov 30 13:17 .;drwxr-xr-x 27 root root 4096 Nov 30 10:22 ..;-rw-r--r-- 1 root root 117266483 Nov 30 12:31 archive-20261130T123058Z-msu.cbor;-rwxr-xr-x 1 root root 3690656 Nov 30 12:31 msu-collect;-rw-r--r-- 1 root root 1177 Nov 30 12:37 msu-collect.log;-rw-r--r-- 1 root root 40260467 Nov 30 13:17 msu.cbor;-rwxr-xr-x 1 root root 3404814 Nov 30 13:17 msuindex;-rwxr-xr-x 1 root root 2994336 Nov 30 12:31 msuohead;
+msu_pid=28290 state=S (sleeping)
+qemu_like: 1 qemu-kvm; 1 virtqemud;
+interfaces=54 procs=384 memcg_dirs=142

@@ -1,0 +1,20 @@
+msu-collect version=0.2.2 interval=10s flush-interval=6 namespaces=[] env=filtered ping=[] ping-interval=100ms ping-timeout=500ms max-size=209715200 max-files=3
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86_64/APKINDEX.tar.gz
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.22/community/x86_64/APKINDEX.tar.gz
+(1/9) Installing ethtool (6.14.1-r0)
+(2/9) Installing libaio (0.3.113-r2)
+(3/9) Installing numactl (2.0.18-r0)
+(4/9) Installing fio (3.39-r0)
+(5/9) Installing iproute2-tc (6.15.0-r0)
+(6/9) Installing iproute2-ss (6.15.0-r0)
+(7/9) Installing iproute2 (6.15.0-r0)
+Executing iproute2-6.15.0-r0.post-install
+(8/9) Installing scanelf (1.3.8-r1)
+(9/9) Installing musl-utils (1.2.5-r13)
+Executing busybox-1.37.0-r20.trigger
+OK: 46 MiB in 108 packages
+received signal terminated, shutting down...
+msu-collect version=0.2.2+k3s-dev interval=10s flush-interval=6 namespaces=[] env=filtered ping=[] ping-interval=100ms ping-timeout=500ms max-size=209715200 max-files=3 k3s=true
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86_64/APKINDEX.tar.gz
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.22/community/x86_64/APKINDEX.tar.gz
+OK: 46 MiB in 108 packages

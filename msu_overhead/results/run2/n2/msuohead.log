@@ -1,0 +1,12 @@
+2026/11/30 12:32:10.004108 phase base
+2026/11/30 12:37:10.005298 started msu-collect pid 12270: [/persist/msu-collect/msu-collect -interval 10 -k3s -o /persist/msu-collect/msu.cbor -max-size 200M -max-files 3]
+2026/11/30 12:37:10.005385 phase init
+2026/11/30 12:42:10.000835 phase on1
+2026/11/30 12:47:10.005479 phase off1
+2026/11/30 12:52:10.010070 phase on2
+2026/11/30 12:57:10.004959 phase off2
+2026/11/30 13:02:10.009133 phase on3
+2026/11/30 13:07:10.005361 phase off3
+2026/11/30 13:12:10.001310 phase on4
+2026/11/30 13:17:10.003108 phase done
+2026/11/30 13:17:10.006854 schedule finished; msu-collect pid 12270 left running

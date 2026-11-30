@@ -1,0 +1,49 @@
+== n1  (QEMU process on the hypervisor, backing /dev/vg_nvme0/reserve1)
+  win      secs  qemu cores vCPU0 cores  other vCPUs   non-vCPU     wr MB/s
+  base      295       0.908       0.469        0.402      0.038       0.234
+  init      283       1.248       0.648        0.486      0.114       7.031
+  on1       285       0.920       0.486        0.398      0.037       0.263
+  off1      285       0.895       0.465        0.394      0.035       0.225
+  on2       283       0.914       0.485        0.393      0.036       0.269
+  off2      285       0.887       0.461        0.391      0.035       0.208
+  on3       283       0.907       0.485        0.389      0.033       0.274
+  off3      285       0.896       0.467        0.395      0.034       0.222
+  on4       283       0.910       0.486        0.391      0.034       0.268
+    qemu cores   on 0.913  off 0.893  diff +0.020   (on: 0.920 0.914 0.907 0.910 | off: 0.895 0.887 0.896)
+    vCPU0 cores  on 0.486  off 0.465  diff +0.021   (on: 0.486 0.485 0.485 0.486 | off: 0.465 0.461 0.467)
+    wr MB/s      on 0.268  off 0.218  diff +0.050   (on: 0.263 0.269 0.274 0.268 | off: 0.225 0.208 0.222)
+== n2  (QEMU process on the hypervisor, backing /dev/vg_nvme1/reserve1)
+  win      secs  qemu cores vCPU0 cores  other vCPUs   non-vCPU     wr MB/s
+  base      295       0.642       0.369        0.242      0.032       0.239
+  init      283       1.007       0.590        0.317      0.100       7.186
+  on1       285       0.656       0.384        0.239      0.032       0.256
+  off1      285       0.637       0.371        0.237      0.030       0.230
+  on2       283       0.649       0.377        0.238      0.034       0.255
+  off2      285       0.635       0.367        0.237      0.031       0.216
+  on3       283       0.655       0.386        0.242      0.027       0.256
+  off3      285       0.645       0.372        0.241      0.032       0.226
+  on4       283       0.661       0.386        0.242      0.033       0.262
+    qemu cores   on 0.655  off 0.639  diff +0.016   (on: 0.656 0.649 0.655 0.661 | off: 0.637 0.635 0.645)
+    vCPU0 cores  on 0.383  off 0.370  diff +0.013   (on: 0.384 0.377 0.386 0.386 | off: 0.371 0.367 0.372)
+    wr MB/s      on 0.257  off 0.224  diff +0.034   (on: 0.256 0.255 0.256 0.262 | off: 0.230 0.216 0.226)
+== n3  (QEMU process on the hypervisor, backing /dev/vg_nvme1/reserve2)
+  win      secs  qemu cores vCPU0 cores  other vCPUs   non-vCPU     wr MB/s
+  base      295       0.537       0.349        0.158      0.030       0.225
+  init      283       0.913       0.566        0.238      0.109       6.941
+  on1       285       0.553       0.367        0.158      0.029       0.243
+  off1      285       0.546       0.361        0.157      0.028       0.218
+  on2       283       0.552       0.368        0.156      0.027       0.239
+  off2      285       0.535       0.351        0.158      0.026       0.205
+  on3       283       0.540       0.357        0.157      0.026       0.241
+  off3      285       0.532       0.348        0.158      0.026       0.216
+  on4       283       0.549       0.365        0.158      0.027       0.245
+    qemu cores   on 0.549  off 0.538  diff +0.011   (on: 0.553 0.552 0.540 0.549 | off: 0.546 0.535 0.532)
+    vCPU0 cores  on 0.364  off 0.353  diff +0.011   (on: 0.367 0.368 0.357 0.365 | off: 0.361 0.351 0.348)
+    wr MB/s      on 0.242  off 0.213  diff +0.029   (on: 0.243 0.239 0.241 0.245 | off: 0.218 0.205 0.216)
+== backing LVs (host /proc/diskstats)
+  dm-0: base 0.23MB/s 37iops  init 7.03MB/s 905iops  on1 0.26MB/s 35iops  off1 0.22MB/s 35iops  on2 0.27MB/s 34iops  off2 0.21MB/s 32iops  on3 0.27MB/s 33iops  off3 0.22MB/s 34iops  on4 0.27MB/s 35iops
+     write MB/s on 0.268 off 0.218 diff +0.050 | iops on 34.4 off 33.8 diff +0.6
+  dm-1: base 0.24MB/s 37iops  init 7.18MB/s 987iops  on1 0.26MB/s 36iops  off1 0.23MB/s 36iops  on2 0.26MB/s 34iops  off2 0.22MB/s 32iops  on3 0.26MB/s 34iops  off3 0.23MB/s 34iops  on4 0.26MB/s 35iops
+     write MB/s on 0.257 off 0.224 diff +0.034 | iops on 34.6 off 33.9 diff +0.7
+  dm-2: base 0.22MB/s 37iops  init 6.94MB/s 907iops  on1 0.24MB/s 36iops  off1 0.22MB/s 36iops  on2 0.24MB/s 33iops  off2 0.20MB/s 32iops  on3 0.24MB/s 34iops  off3 0.22MB/s 34iops  on4 0.25MB/s 35iops
+     write MB/s on 0.242 off 0.213 diff +0.029 | iops on 34.4 off 33.9 diff +0.5

@@ -1,0 +1,12 @@
+host=ac32a59e-fb20-4996-8245-a913904f0264 date=1796050840 uptime=2415.26
+eve=17.0.0-lts-k-amd64 kernel=6.12.49-linuxkit-core-dcdba3ddf871
+ncpu=6 debug_cpuset=0 memtotal_kb=16098416
+interfaces=24 procs=375 threads=1033
+memcg_dirs=59 cpucg_dirs=58
+qemu_procs=0
+eve_services_mem_limit=6815744000 usage=6762418176 failcnt=1374103
+rootfs_df: overlay 8049208 24 8049184 0% /
+persist_df: persist 395136128 11392 395124736 0% /hostfs/persist
+tools_before: fio=- ethtool=- tc=- bridge=- getconf=-
+apk_installed_before=99
+loadavg=2.09 1.73 1.67 5/1046 3941

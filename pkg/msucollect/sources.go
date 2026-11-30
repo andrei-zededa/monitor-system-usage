@@ -3,6 +3,7 @@ package msucollect
 import (
 	"fmt"
 	"path/filepath"
+	"time"
 )
 
 // Source represents one data collection action.
@@ -13,6 +14,10 @@ type Source struct {
 	Path    string   // file path (Type=="file")
 	Args    []string // command args (Type=="exec")
 	NS      string   // network namespace (empty for root)
+
+	// Timeout, when > 0, kills a Type=="exec" command that runs longer
+	// (root namespace only). Zero means no limit.
+	Timeout time.Duration
 }
 
 func fileSource(section, path string) Source {
@@ -160,7 +165,8 @@ func cgroupSources(paths []string) []Source {
 }
 
 // qemuSources returns B-section sources for a QEMU process.
-func qemuSources(pid int) []Source {
+func qemuSources(q qemuProc) []Source {
+	pid := q.PID
 	p := fmt.Sprintf("/proc/%d", pid)
 	sources := []Source{
 		fileSource("B", filepath.Join(p, "stat")),
@@ -169,6 +175,7 @@ func qemuSources(pid int) []Source {
 		fileSource("B", filepath.Join(p, "wchan")),
 		fileSource("B", filepath.Join(p, "sched")),
 		fileSource("B", filepath.Join(p, "schedstat")),
+		fileSource("B", filepath.Join(p, "io")),
 	}
 	// In-process threads (vcpu threads like "CPU 0/KVM").
 	for _, tid := range discoverQEMUThreads(pid) {
@@ -178,8 +185,9 @@ func qemuSources(pid int) []Source {
 			fileSource("B", filepath.Join(taskDir, "comm")),
 		)
 	}
-	// Associated kernel threads (separate PIDs like vhost-<pid>, kvm-pit/<pid>).
-	for _, ktPID := range discoverQEMUKernelThreads(pid) {
+	// Associated kernel threads (separate PIDs like vhost-<pid>, kvm-pit/<pid>),
+	// as found by the last discovery.
+	for _, ktPID := range q.KThreads {
 		kp := fmt.Sprintf("/proc/%d", ktPID)
 		sources = append(sources,
 			fileSource("B", filepath.Join(kp, "stat")),
@@ -206,6 +214,10 @@ func initSources() []Source {
 		execSource("init", "lsmem"),
 		execSource("init", "dmidecode"),
 		execSource("init", "lspci", "-vv"),
+		// Block device topology: what the device names of /proc/diskstats are
+		// (disk, partition, zvol, loop, device-mapper), how large, and what is
+		// mounted where.
+		execSource("init", "lsblk", "-a", "-o", "NAME,KNAME,MAJ:MIN,TYPE,SIZE,ROTA,FSTYPE,MOUNTPOINT"),
 		execSource("init", "sh", "-c", fioPersistVaultScript),
 		execSource("init", "sh", "-c", fioHomeScript),
 	}

@@ -29,6 +29,7 @@ msu-collect [flags]
 | `-ping-timeout` | `500ms` | Time to wait for an echo reply before counting the request as lost |
 | `-max-size` | `0` (off) | Rotate the output file once it reaches this size (`200M`, `2G`, or plain bytes). Requires `-o`. See [Output Rotation](#output-rotation) |
 | `-max-files` | `3` | Number of output files to keep when rotating, including the current one |
+| `-k3s` | off | Also collect K3s / Kubernetes, etcd and Longhorn state in every A section by running `kubectl` and `etcdctl`. See [K3s / Longhorn](#k3s--longhorn-with--k3s) |
 | `-dump` | (none) | Dump a CBOR file to human-readable text and exit |
 | `-version` | | Print version and exit |
 
@@ -48,6 +49,10 @@ msu-collect -ping 192.168.1.1 -ping 8.8.8.8 -o /persist/msu.cbor
 # Bound disk use on a long capture: rotate at 200 MB and keep the 5 most
 # recent files (msu.cbor, msu.cbor.1 ... msu.cbor.4, about 1 GB in total):
 msu-collect -o /persist/msu.cbor -max-size 200M -max-files 5
+
+# On a K3s node (e.g. EVE-K) also record cluster, etcd and Longhorn state
+# in every A section:
+msu-collect -k3s -o /persist/msu.cbor -max-size 200M
 
 # Inspect a CBOR file:
 msu-collect -dump /persist/msu.cbor | less
@@ -156,6 +161,7 @@ at the start of each A section.
 | Command | Purpose |
 |---------|---------|
 | `ethtool -i <intf>` | Driver info per network interface (driver name, version, bus info). Does not change at runtime. |
+| `lsblk -a -o NAME,KNAME,MAJ:MIN,TYPE,SIZE,ROTA,FSTYPE,MOUNTPOINT` | Block device topology: what the device names in `/proc/diskstats` are (disk, partition, zvol, loop, device-mapper), their size, and what is mounted where. |
 
 ### A Section (every 3rd interval)
 
@@ -202,6 +208,67 @@ at the start of each A section.
 | `/proc/sys/net/netfilter/nf_conntrack_count` | Current number of tracked connections. |
 | `/proc/sys/net/netfilter/nf_conntrack_max` | Maximum conntrack table size. Approaching the max causes packet drops. |
 
+#### Per-Process I/O
+
+| Source | Purpose |
+|--------|---------|
+| `cat /proc/*/io` | One table with the I/O counters of every process that has read from or written to storage: the raw material of an `iotop`-style view. |
+
+This is a synthetic source like `ping <ip>`: no command is run, the collector
+reads `/proc/<pid>/io` of every process and writes one sample. (One source per
+PID would add an entry to the source dictionary for every process that ever
+existed.) The output is a header line followed by one line per process, sorted
+by PID:
+
+```
+pid rchar wchar syscr syscw read_bytes write_bytes cancelled_write_bytes comm
+2644 1659530907 4550108946 442112 239022 1333129216 4496330752 36974592 containerd-shim
+6836 9937035757 12408339233 1071541 541696 79941632 7567727810 1630208 containerd
+```
+
+The counters are cumulative since the process started, so the I/O done in an
+interval is the difference between two samples. `read_bytes` / `write_bytes`
+are what the process caused to be fetched from, or sent to, the storage layer;
+`rchar` / `wchar` are what it passed through read and write system calls,
+which includes pipes, sockets and `/proc`. `comm` is last because it can
+contain spaces. Processes whose `read_bytes` and `write_bytes` are both zero
+are left out; kernel threads are listed when they qualify.
+
+The per-device side of the same picture, what `iostat` shows, is
+`/proc/diskstats` in the B section.
+
+On a 3-node EVE-K cluster about 100 of 390 processes per node qualified, and
+building the table took 8 to 10 ms per A section.
+
+#### ZFS (when a pool is imported)
+
+Collected only while at least one pool has a directory under
+`/proc/spl/kstat/zfs/`; a loaded zfs module without a pool collects nothing.
+The pools are re-discovered in every A section.
+
+| Source | Purpose |
+|--------|---------|
+| `/proc/spl/kstat/zfs/<pool>/txgs` | One line per recent transaction group: bytes dirtied, read and written, and the time spent open, quiescing, waiting and syncing. The most direct view of how long ZFS takes to get data to disk. Covers the last `zfs_txg_history` groups, so nothing is lost at the A cadence. |
+| `zpool iostat -v -l -q -p` | Per vdev: operations and bandwidth, average latencies split into disk and queue wait (`-l`), and the current depth of every I/O queue (`-q`). Throughput and latency are averages since the pool was imported; the queue depths are instantaneous. |
+| `zpool iostat -w -p` | Latency histograms per pool. These are cumulative counts, so the difference between two samples is the latency distribution of the time in between. |
+| `zpool status -s -p` | Pool and vdev health, read / write / checksum error counts, slow I/Os per vdev (`-s`), scrub and resilver progress. |
+
+The recorded `cmd` is the plain `zpool ...` command. It is run as `zpool ...`
+when the binary is in `PATH`, as `chroot /hostfs zpool ...` in the EVE-OS debug
+container (which has no ZFS tools of its own but has the host's root file
+system mounted at `/hostfs`), and as `eve exec pillar zpool ...` if only the
+`eve` helper is available. Each command is killed after 10 seconds, and once
+one has failed after running 3 seconds or longer the remaining ones are
+skipped for that A section, as for the `-k3s` commands.
+
+The cheap, frequently changing ZFS counters are read in the B section, see
+[ZFS Kernel Statistics](#zfs-kernel-statistics).
+
+Measured on EVE-K nodes with one mirrored pool: the A-section ZFS sources took
+25 to 29 ms and 21 kB per pass (`txgs` is 14 kB of that, the three `zpool`
+commands 8 to 19 ms each), the B-section kstat files about 1 ms and 14 kB per
+pass.
+
 #### Per-Interface Details (for each interface in `/sys/class/net/`)
 
 | Command | Purpose |
@@ -226,6 +293,84 @@ All of the following are collected inside each namespace via `ip netns exec`:
 - `/proc/softirqs`
 - `iptables -vnL`, `iptables -t nat -vnL`, `ip6tables -vnL`, `ip6tables -t nat -vnL`
 - Per-interface: `ip addr show`, `ethtool -k/-l/-c/-g/-S/--phy-statistics`, `tc qdisc/class`
+
+#### K3s / Longhorn (with `-k3s`)
+
+Collected at the end of every A section, only when `-k3s` is given. The `cmd`
+of each sample is the plain command shown below, whatever is needed to reach
+the tool on the node (see [How the tools are run](#how-the-tools-are-run)).
+
+| Command | Purpose |
+|---------|---------|
+| `kubectl get nodes -o wide` | Node readiness, roles, versions, internal IPs. |
+| `kubectl get pods -A -o wide` | Every pod with status, restart count, age and node. |
+| `kubectl get daemonsets,deployments,replicasets -A -o wide` | Desired vs. ready counts of the controllers. EVE-K's own readiness checks compare these for Longhorn and KubeVirt. |
+| `kubectl get pvc,pv,sc,volumeattachments -A -o wide` | Storage objects: claims and their binding, volumes, storage classes, and which volume is attached to which node. |
+| `kubectl get events -A --field-selector type!=Normal --sort-by=.lastTimestamp` | Warning events (failed scheduling, failed attach/mount, back-off, ...). `Normal` events are left out, see below. |
+| `kubectl top node` | CPU and memory usage per node from the metrics API. |
+| `kubectl top pod -A --sum` | CPU and memory usage per pod, with totals. |
+| `kubectl get --raw /readyz?verbose` | API server readiness checks, including its view of etcd. |
+| `kubectl get vmi,vmirs -A -o wide` | KubeVirt VM instances (phase, node, ready) and their replica sets. |
+| `kubectl -n longhorn-system get nodes.longhorn.io,volumes.longhorn.io,engines.longhorn.io,replicas.longhorn.io,instancemanagers.longhorn.io,settings.longhorn.io -o wide` | Longhorn state: node ready/schedulable, volume state and robustness, engine and replica state and placement, instance managers, and every Longhorn setting. |
+| `kubectl -n longhorn-system get nodes.longhorn.io -o yaml` | Per-disk `storageAvailable` / `storageScheduled` / `storageReserved` / `storageMaximum` and the disk scheduling conditions, which the table form does not show. This is what tells why Longhorn refuses to place a replica. |
+| `etcdctl endpoint status --cluster -w table` | Embedded etcd: DB size, leader, raft term and index per member. |
+| `etcdctl endpoint health --cluster` | Embedded etcd: health and round-trip time of a quorum read per member. |
+
+Resource types are grouped into one `kubectl` invocation per component on
+purpose: what costs is starting `kubectl`, not what one invocation asks for.
+A multi-type `get` fails as a whole when the API server does not know one of
+the types, so a cluster without KubeVirt or without Longhorn records an error
+for that one sample and still collects the rest.
+
+`Normal` events are excluded because the API server keeps events around and
+the complete list is read again on every pass: on a small, healthy EVE-K
+cluster that list was about 1100 lines (240 KB), against about 80 lines for
+the non-`Normal` events.
+
+##### How the tools are run
+
+| Environment | `kubectl` is run as | `etcdctl` is run as |
+|-------------|--------------------|---------------------|
+| `kubectl` / `etcdctl` in `PATH` | `kubectl ...` | `etcdctl ...` |
+| only `k3s` in `PATH` | `k3s kubectl ...` | `etcdctl ...` (fails, recorded as an error) |
+| EVE-OS debug container (`eve` in `PATH`) | `eve exec kube kubectl ...` | `eve exec kube etcdctl ...` |
+
+`kubectl` gets `--request-timeout=10s`. `etcdctl` gets the client certificate
+of the embedded etcd from `/var/lib/rancher/k3s/server/tls/etcd/`, so it needs
+a K3s server node and root.
+
+##### When the API server does not answer
+
+These are the only A-section commands that talk to a network service, and the
+collection loop runs its sources one after the other. To keep a hung API
+server from stalling everything else:
+
+- every command is killed after 15 seconds;
+- once a command has failed after running for 5 seconds or longer, the
+  remaining `-k3s` commands of that A section are not run. They are written
+  with an `err` of the form `skipped: "<cmd>" failed after <duration>`, so
+  the gap is visible in the capture.
+
+A command that fails quickly (unknown resource type, connection refused,
+`kubectl` not installed) does not stop the ones after it. Its `err` holds the
+exit status followed by the last line the command wrote to stderr.
+
+##### Cost
+
+Measured on a 3-node EVE-K 17.0.0-lts cluster (6 vCPUs and 16 GB per node,
+default 10 s interval) against the same nodes without `-k3s`:
+
+- An A section takes 3.3 to 3.7 s longer and uses 3.3 to 3.7 more CPU-seconds.
+  That brings msu-collect from 1.2-2.8% to 11-12% of one CPU core. Nearly all
+  of it is the start-up of `kubectl`, about 0.3 CPU-seconds per invocation.
+- Every `kubectl` invocation peaks at about 145 MB of RSS for the roughly
+  0.3 s it runs, one at a time. msu-collect's own memory does not change.
+- About 85 kB is added to the output per A section.
+- The collection loop sleeps a full interval after every pass, so A sections
+  end up about 34 s apart instead of about 31 s.
+- On EVE-OS `eve exec` moves the command it runs to the root cgroups, so
+  `kubectl` and `etcdctl` are not held to the debug container's CPU set or
+  memory limit.
 
 ### B Section (every interval)
 
@@ -253,6 +398,19 @@ All of the following are collected inside each namespace via `ip netns exec`:
 | `/proc/diskstats` | Per-block-device I/O statistics: reads/writes completed, sectors transferred, time spent in I/O, in-flight requests. |
 | `/proc/pressure/io` | PSI for I/O stalls. |
 
+#### ZFS Kernel Statistics
+
+Read only while a pool is imported (see [ZFS](#zfs-when-a-pool-is-imported)).
+
+| Source | Purpose |
+|--------|---------|
+| `/proc/spl/kstat/zfs/arcstats` | Size and target of the ARC, hits and misses, memory throttling. The ZFS counterpart of `/proc/meminfo`: the ARC is not page cache and does not show up there as such. |
+| `/proc/spl/kstat/zfs/zil` | Intent log activity: the synchronous writes (`fsync`, `O_SYNC`) of everything stored in the pool. |
+| `/proc/spl/kstat/zfs/dmu_tx` | Transaction assignment, with the counters that tell when and why writers were delayed or throttled. |
+| `/proc/spl/kstat/zfs/<pool>/state` | Pool state (`ONLINE`, `DEGRADED`, `SUSPENDED`, ...). |
+| `/proc/spl/kstat/zfs/<pool>/iostats` | Pool-level I/O counters. |
+| `/proc/spl/kstat/zfs/<pool>/objset-*` | One file per mounted dataset or zvol, with its name and its read / write operation and byte counters. Differencing them gives a "top by dataset": which file system or zvol the I/O belongs to. |
+
 #### Cgroup Statistics
 
 Automatically discovered via filesystem walk. Supports both cgroup v1 and v2.
@@ -275,10 +433,17 @@ Automatically discovered via filesystem walk. Supports both cgroup v1 and v2.
 
 #### QEMU Process Monitoring
 
-For each running `qemu-system-*` process (discovered by scanning `/proc/*/comm`
-for the `qemu-system` prefix; comm is truncated to 15 characters, e.g.
-`qemu-system-x86`, so an exact name match would miss them),
-three levels of thread data are collected:
+For each running QEMU process three levels of thread data are collected. QEMU
+processes are discovered by their `comm`, the kernel's 15-character task name:
+
+| `comm` | Where |
+|--------|-------|
+| `qemu-system-x86`, `qemu-system-aar`, ... | `qemu-system-<arch>`, cut to 15 characters (an exact name match would miss it). EVE-OS with the KVM hypervisor runs `/usr/lib/xen/bin/qemu-system-x86_64`. |
+| `qemu-kvm` | The name of the same binary on RHEL-family systems. KubeVirt's virt-launcher, and therefore EVE-K, runs `/usr/libexec/qemu-kvm`. |
+| `.qemu-system-x8` | `qemu-system-<arch>` behind a NixOS wrapper. |
+
+The process list is scanned once per A section; QEMU processes started in
+between are picked up at the next one.
 
 **1. QEMU process itself** (`/proc/<pid>/`):
 
@@ -290,12 +455,14 @@ three levels of thread data are collected:
 | `/proc/<pid>/wchan` | Kernel function the process is currently blocked in (if sleeping). |
 | `/proc/<pid>/sched` | Scheduler statistics: nr_switches, nr_voluntary_switches, exec_runtime, wait_sum, etc. |
 | `/proc/<pid>/schedstat` | Raw scheduler accounting: time on CPU, time waiting on runqueue, number of timeslices. |
+| `/proc/<pid>/io` | Bytes read and written by the VM's process: the disk I/O of the VM as the host sees it. |
 
 **2. In-process threads** (`/proc/<pid>/task/<tid>/`):
 
 These are threads within the QEMU process itself, including vCPU threads
 (typically named `CPU 0/KVM`, `CPU 1/KVM`, etc.), I/O threads, and the main
-QEMU thread.
+QEMU thread. On recent kernels (6.4 and later) the vhost workers are here too,
+as threads named `vhost-<pid>`, and so is `kvm-nx-lpage-re`.
 
 | Source | Purpose |
 |--------|---------|
@@ -305,11 +472,23 @@ QEMU thread.
 **3. Associated kernel threads** (separate PIDs):
 
 The kernel creates helper threads for QEMU VMs that run as separate processes,
-not inside QEMU's task directory. These are discovered by scanning `/proc/*/comm`
-for thread names containing the QEMU PID.
+not inside QEMU's task directory. They are found by name: a kernel thread
+belongs to a QEMU process when its name contains that process' PID as a
+complete number (`vhost-5756` belongs to PID 5756, not to PID 575).
 
-Examples: `vhost-5756` (virtio host networking), `kvm-pit/5756` (KVM PIT timer
-emulation), `kvm-nx-lpage-recovery-5756` (KVM large page recovery).
+Examples: `vhost-5756` (virtio host networking, on kernels before 6.4),
+`kvm-pit/5756` (KVM PIT timer emulation).
+
+Which PID that is depends on the thread. `kvm-pit` is named after the PID the
+QEMU process has in its own PID namespace; the others carry the PID seen from
+the host. On EVE-OS with the KVM hypervisor QEMU runs in the host PID
+namespace and the two are the same. On EVE-K QEMU runs inside a pod: host PID
+3752 is PID 71 in there, and its thread is `kvm-pit/71`. The collector reads
+the namespaced PID from the `NSpid` line of `/proc/<pid>/status` and looks for
+it in `kvm-pit` names only, since a small number like 71 also appears in
+unrelated names such as `kworker/71:0`. When the QEMU processes of several
+pods have the same PID inside their pods, each `kvm-pit` thread is given to
+the QEMU process that was started last before the thread was.
 
 | Source | Purpose |
 |--------|---------|

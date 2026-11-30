@@ -8,7 +8,7 @@
 | `A`     | Every 3rd interval (`seq%3==0`) → 30s at default | Network/config-heavy, expensive  |
 | `B`     | Every interval → 10s default                     | CPU/mem/IO counters              |
 
-Defaults: `-interval 10`, `-flush-interval 6` (disk flush every 60s), `-n` namespace list empty, `-ping` target list empty (`-ping-interval 100ms`, `-ping-timeout 500ms`), output rotation off (`-max-size 0`; when enabled, `-max-files 3` files are kept).
+Defaults: `-interval 10`, `-flush-interval 6` (disk flush every 60s), `-n` namespace list empty, `-ping` target list empty (`-ping-interval 100ms`, `-ping-timeout 500ms`), output rotation off (`-max-size 0`; when enabled, `-max-files 3` files are kept), `-k3s` off.
 
 ## Header (written once per output file, not a command)
 
@@ -27,6 +27,7 @@ dmidecode
 lspci -vv
 sh -c '<fio 60s 4k randwrite against /persist/vault>'
 sh -c '<fio 60s 4k randwrite against $HOME>'
+lsblk -a -o NAME,KNAME,MAJ:MIN,TYPE,SIZE,ROTA,FSTYPE,MOUNTPOINT
 ethtool -i <intf>                                    (per interface in /sys/class/net)
 ```
 
@@ -54,6 +55,22 @@ bridge vlan show
 ip route show table all
 ```
 
+Per-process I/O (`procio.go`), one synthetic sample built from `/proc/<pid>/io` of every process, no command run:
+```
+cat /proc/*/io             (table: pid rchar wchar syscr syscw read_bytes write_bytes
+                            cancelled_write_bytes comm; only processes with non-zero
+                            read_bytes or write_bytes)
+```
+
+ZFS, only while a pool has a directory under `/proc/spl/kstat/zfs` (`zfs.go`, pools re-discovered each A section):
+```
+cat /proc/spl/kstat/zfs/<pool>/txgs
+zpool iostat -v -l -q -p
+zpool iostat -w -p
+zpool status -s -p
+```
+`zpool` is run directly, as `chroot /hostfs zpool` in the EVE-OS debug container, or as `eve exec pillar zpool`; the recorded `cmd` is always the plain one. Each command is killed after 10s, and after one has failed having run 3s or longer the rest are skipped for that A section.
+
 Per interface (re-discovered from `/sys/class/net` each A section):
 ```
 ip -d -s addr show <intf>
@@ -76,6 +93,24 @@ iptables -vnL, iptables -t nat -vnL, ip6tables -vnL, ip6tables -t nat -vnL
 ```
 plus the same 9 per-interface commands for each interface found inside the namespace.
 
+With `-k3s` (13 sources, `k3s.go`, run last in the A section):
+```
+kubectl get nodes -o wide
+kubectl get pods -A -o wide
+kubectl get daemonsets,deployments,replicasets -A -o wide
+kubectl get pvc,pv,sc,volumeattachments -A -o wide
+kubectl get events -A --field-selector type!=Normal --sort-by=.lastTimestamp
+kubectl top node
+kubectl top pod -A --sum
+kubectl get --raw /readyz?verbose
+kubectl get vmi,vmirs -A -o wide
+kubectl -n longhorn-system get nodes.longhorn.io,volumes.longhorn.io,engines.longhorn.io,replicas.longhorn.io,instancemanagers.longhorn.io,settings.longhorn.io -o wide
+kubectl -n longhorn-system get nodes.longhorn.io -o yaml
+etcdctl endpoint status --cluster -w table
+etcdctl endpoint health --cluster
+```
+The recorded `cmd` is as listed. What is executed is prefixed with whatever reaches the tool (`kubectl`, `k3s kubectl`, or `eve exec kube kubectl` in the EVE-OS debug container; same for `etcdctl`) and carries `--request-timeout=10s` (kubectl) or the k3s etcd client TLS flags (etcdctl). Each command is killed after 15s, and after one command has failed having run 5s or longer the rest are skipped for that A section (recorded with `err` `skipped: ...`).
+
 ## `B` section — every interval
 
 Static (9 sources):
@@ -91,16 +126,26 @@ cat /proc/diskstats
 cat /proc/pressure/io
 ```
 
+ZFS kstats, only while a pool is imported (discovered each A section):
+```
+cat /proc/spl/kstat/zfs/{arcstats,zil,dmu_tx}
+cat /proc/spl/kstat/zfs/<pool>/{state,iostats}
+cat /proc/spl/kstat/zfs/<pool>/objset-*            (one per mounted dataset / zvol)
+```
+
 cgroups (discovered by tree walk each A section):
 - v2: every `cpu.stat`, `memory.stat`, `memory.current`, `io.stat` under `/sys/fs/cgroup`
 - v1: every `cpu.stat` under `/sys/fs/cgroup/cpu`, every `memory.stat` under `/sys/fs/cgroup/memory`
 
-Per QEMU process (`/proc/*/comm` starting with `qemu-system`; the kernel truncates comm to 15 chars, e.g. `qemu-system-x86`):
+Per QEMU process (`/proc/*/comm` starting with `qemu-system`, which the kernel cuts to 15 chars, e.g. `qemu-system-x86`, or equal to `qemu-kvm`, which is what KubeVirt / EVE-K runs; found by one scan of `/proc` per A section):
 ```
-cat /proc/<pid>/{stat,statm,status,wchan,sched,schedstat}
-cat /proc/<pid>/task/<tid>/{stat,comm}     (every thread — vCPU threads)
-cat /proc/<kpid>/{stat,comm}               (kernel threads whose comm contains the QEMU pid:
-                                            vhost-<pid>, kvm-pit/<pid>)
+cat /proc/<pid>/{stat,statm,status,wchan,sched,schedstat,io}
+cat /proc/<pid>/task/<tid>/{stat,comm}     (every thread — vCPU threads, and on kernels
+                                            from 6.4 the vhost-<pid> workers)
+cat /proc/<kpid>/{stat,comm}               (kernel threads whose comm holds the QEMU pid as a
+                                            complete number: vhost-<pid>, kvm-pit/<pid>; for
+                                            kvm-pit the pid is the one inside QEMU's own PID
+                                            namespace, e.g. kvm-pit/71 for a QEMU in a pod)
 ```
 
 Per `-ping <IPv4>` target (continuous background ICMP echo, 10 requests/s, 500ms timeout — `ping.go`):

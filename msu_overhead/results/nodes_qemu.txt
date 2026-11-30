@@ -1,0 +1,13 @@
+ENODE_001_mo9 pid=1255428 ssh_port=45385 -smp 6 -m 16G cpus_allowed=0-127
+ENODE_001_mo9 pid=1256429 ssh_port= -smp [^ -m [^ cpus_allowed=0-127
+ENODE_001_mo9 pid=1256430 ssh_port= -smp [^ -m [^ cpus_allowed=0-127
+ENODE_002_mo9 pid=1255458 ssh_port=36042 -smp 6 -m 16G cpus_allowed=0-127
+ENODE_003_mo9 pid=1255461 ssh_port=23454 -smp 6 -m 16G cpus_allowed=0-127
+--- one full qemu cmdline:
+/run/current-system/sw/bin/qemu-system-x86_64 --name guest=ENODE_001_mo9,debug-threads=on --enable-kvm -machine q35,accel=kvm,kernel-irqchip=split -nographic -m 16G -cpu host -smp 6 -device intel-iommu,intremap=on,cachin
+g-mode=on,device-iotlb=on -smbios type=1,serial=SN_mo9_001,manufacturer=Dell Inc.,product=ProLiant 100 with 2 disks -device virtio-serial-pci -chardev socket,id=virtconsole0,path=/home/andrei/.local/state/zedamigo/edge_n
+odes/2e7e32bc/serial_port.socket,server=on,wait=on -device virtconsole,chardev=virtconsole0 -drive if=pflash,format=raw,readonly=on,file=/home/andrei/.local/state/zedamigo/embedded_ovmf/OVMF_CODE.fd -drive if=pflash,form
+at=raw,file=/home/andrei/.local/state/zedamigo/edge_nodes/2e7e32bc/UEFI_OVMF_VARS.bin -nic user,id=usernet0,ipv6=off,hostfwd=tcp::45385-:22,hostfwd=tcp::45386-:10022,hostfwd=tcp::45387-:10080,model=virtio -drive file=/de
+v/vg_nvme0/reserve1,format=raw,if=virtio,cache=none,aio=io_uring,discard=unmap,detect-zeroes=unmap -qmp unix:/home/andrei/.local/state/zedamigo/edge_nodes/2e7e32bc/qmp.socket,server,nowait -pidfile /home/andrei/.local/st
+ate/zedamigo/edge_nodes/2e7e32bc/qemu.pid -nic tap,id=vmnet1,ifname=tapA-1-mo9,script=no,downscript=no,model=virtio,mac=1E:94:C2:3F:A:01 -nic tap,id=vmnet2,ifname=tapB-1-mo9,script=no,downscript=no,model=virtio,mac=1E:94
+:C2:3F:B:01 -nic tap,id=vmnet3,ifname=tapC-1-mo9,script=no,downscript=no,model=virtio,mac=1E:94:C2:3F:C:01 
