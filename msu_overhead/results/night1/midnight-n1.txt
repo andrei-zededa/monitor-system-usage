@@ -1,0 +1,146 @@
+B metric (per ~10 s interval)            | base p50     mean      p95      p99      max | event intervals (end time)
+                                         |                                              | 00:00:05 00:00:16 00:00:26
+cpu busy %                               |     9.15     8.79    11.03    13.28    14.45 |    11.84     9.06    10.74
+cpu user+nice %                          |     3.82     3.62     4.93     5.44     6.52 |     5.03     3.21     5.06
+cpu system %                             |     4.09     4.09     5.31     6.42     6.81 |     5.44     4.61     4.29
+cpu irq+softirq %                        |     1.06     1.08     1.44     1.65     1.83 |     1.37     1.24     1.38
+cpu iowait %                             |     0.54     0.65     1.45     1.70     2.07 |     0.58     0.89     0.47
+busiest cpu busy %                       |    36.98    34.66    45.71    58.18    65.46 |    44.11    33.46    43.02
+context switches /s                      |  9344.79  9246.12 10766.42 11827.87 12896.18 | 11306.96  9538.57 10206.07
+forks /s                                 |    46.84    45.94    73.89    78.62    82.21 |    52.44    53.04    43.42
+procs blocked (inst)                     |     0.00     0.06     1.00     1.00     2.00 |     0.00     0.00     0.00
+runnable tasks (inst)                    |     3.00     2.96     7.00    11.00    15.00 |     1.00     4.00     2.00
+psi io some %                            |     4.59     4.06     9.41    11.22    14.09 |     6.52     4.22     5.17
+psi io full %                            |     2.06     2.42     5.69     6.91     8.25 |     1.26     2.84     1.35
+psi cpu some %                           |    12.25    12.34    18.32    25.40    33.66 |    15.61    15.23    12.89
+psi mem some %                           |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+psi mem full %                           |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+vdb write MB/s                           |     0.68     0.69     0.80     0.90     1.03 |     7.48     0.99     0.87
+vdb write IO/s                           |    48.51    48.66    53.81    56.31    58.33 |   124.64    72.33    64.68
+vdb read MB/s                            |     0.08     0.08     0.17     0.19     0.31 |     0.15     0.08     0.15
+vdb read IO/s                            |     6.39     7.38    15.84    19.47    21.40 |    15.08    12.09    15.07
+vdb flush /s                             |    18.56    18.54    20.45    21.14    22.09 |    30.86    28.42    25.95
+vdb util %                               |     1.14     1.17     1.72     2.00     2.13 |     1.90     1.66     2.00
+vdb write await ms                       |     0.25     0.25     0.27     0.27     0.28 |     0.29     0.24     0.25
+vdc write MB/s                           |     0.68     0.69     0.80     0.90     1.03 |     7.48     0.99     0.87
+vdc write IO/s                           |    48.80    48.96    54.03    56.59    58.81 |   125.34    72.33    64.48
+vdc read MB/s                            |     0.12     0.10     0.20     0.30     0.45 |     0.16     0.04     0.16
+vdc read IO/s                            |    10.69    10.19    20.18    24.15    30.43 |    16.38     4.80    15.27
+vdc flush /s                             |    18.56    18.54    20.45    21.14    22.09 |    30.86    28.42    25.95
+vdc util %                               |     1.00     1.05     1.62     1.89     2.10 |     1.50     1.20     1.90
+vdc write await ms                       |     0.22     0.22     0.23     0.24     0.24 |     0.27     0.20     0.21
+zd0 write MB/s                           |     0.14     0.15     0.19     0.21     0.23 |     3.44     0.19     0.20
+zd0 write IO/s                           |    32.80    32.72    37.02    38.47    40.52 |    55.63    44.47    42.32
+zd0 read MB/s                            |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+zd0 read IO/s                            |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+zd16 write MB/s                          |     0.01     0.02     0.03     0.04     0.06 |     0.08     0.11     0.06
+zd16 write IO/s                          |     3.29     4.17     6.98     8.20    12.18 |    18.78    27.22    14.67
+zd16 read MB/s                           |     0.06     0.05     0.14     0.17     0.27 |     0.06     0.07     0.06
+zd16 read IO/s                           |     3.24     2.33     6.89     9.73    13.64 |     3.50     3.14     3.49
+zfs persist/reserved written MB/s        |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+zfs persist/reserved read MB/s           |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+zfs persist/etcd-storage written MB/s    |     0.14     0.15     0.19     0.21     0.23 |     3.44     0.19     0.20
+zfs persist/etcd-storage read MB/s       |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+zfs persist/vault written MB/s           |     0.01     0.02     0.03     0.04     0.06 |     0.08     0.11     0.06
+zfs persist/vault read MB/s              |     0.06     0.05     0.14     0.17     0.28 |     0.06     0.07     0.06
+zfs persist written MB/s                 |     0.02     0.03     0.07     0.08     0.08 |     0.02     0.04     0.01
+zfs persist read MB/s                    |     0.89     0.53     0.95     0.96     0.96 |     0.96     0.00     0.96
+zil commits /s                           |    18.69    18.74    20.76    21.57    22.56 |    31.26    28.69    26.54
+zil bytes MB/s                           |     0.17     0.18     0.22     0.24     0.27 |     3.55     0.33     0.28
+dmu_tx assigned /s                       |    80.01    81.34    92.95   123.50   135.81 |   172.69   137.08   160.05
+dmu_tx dirty_delay (count)               |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+dmu_tx dirty_throttle+over_max (count)   |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+arc size GiB (inst)                      |     1.06     1.06     1.06     1.06     1.06 |     1.06     1.06     1.06
+arc hits /s                              |   947.32   621.02  1087.94  1189.02  1391.07 |  1064.13   151.84  1135.24
+arc misses /s                            |    16.26    11.58    20.25    24.43    29.22 |    22.67     8.76    21.55
+arc memory_throttle (count)              |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+pool arc_write MB/s                      |     0.19     0.19     0.25     0.28     0.31 |     3.53     0.34     0.27
+pool arc_read MB/s                       |     1.80     1.16     1.98     2.77     3.37 |     1.99     0.23     2.00
+mem MemFree MiB (inst)                   |  3145.71  3141.01  3187.24  3200.10  3214.25 |  3088.31  3057.56  3031.13
+mem MemAvailable MiB (inst)              |  9283.18  9279.01  9319.85  9330.43  9337.03 |  9292.71  9262.27  9236.11
+mem Cached MiB (inst)                    |  5413.22  5413.21  5434.79  5436.59  5437.04 |  5467.55  5467.66  5467.82
+mem Dirty MiB (inst)                     |     0.04     0.04     0.07     0.07     0.09 |     0.09     0.07     0.13
+mem Writeback MiB (inst)                 |     0.00     0.00     0.03     0.07     0.15 |     0.00     0.00     0.00
+mem AnonPages MiB (inst)                 |  4333.09  4340.55  4398.19  4413.66  4425.47 |  4331.88  4352.87  4342.99
+mem Slab MiB (inst)                      |   479.20   479.15   483.96   484.66   485.02 |   485.67   485.89   485.74
+mem SUnreclaim MiB (inst)                |   130.27   130.32   131.07   131.35   131.62 |   130.90   131.01   130.80
+vm pgpgout MB/s                          |     1.45     1.47     1.71     1.90     2.13 |    17.62     2.18     1.90
+vm pgmajfault /s                         |     0.00     0.00     0.00     0.00     0.10 |     0.00     0.00     0.00
+vm pgscan (kswapd+direct) /s             |     0.00     0.00     0.00     0.00     0.00 |     0.00     0.00     0.00
+cgroup root rss MiB (inst)               |  4333.27  4340.54  4398.67  4413.70  4425.36 |  4331.80  4353.23  4343.57
+cgroup root cache MiB (inst)             |  6229.60  6229.64  6256.57  6258.90  6259.48 |  6290.10  6290.30  6290.52
+cgroup kubepods rss MiB (inst)           |  2811.06  2810.47  2817.19  2819.59  2821.38 |  2797.40  2798.07  2796.34
+cgroup kubepods cache MiB (inst)         |   852.38   852.38   852.38   852.38   852.38 |   852.39   852.40   852.41
+cgroup eve kube (k3s) rss MiB (inst)     |  1233.78  1242.07  1300.68  1313.24  1328.85 |  1246.68  1262.69  1246.71
+cgroup eve kube (k3s) cache MiB (inst)   |  4095.81  4095.94  4117.37  4119.18  4119.62 |  4150.12  4150.23  4150.36
+cgroup eve pillar rss MiB (inst)         |    99.73    99.95   107.90   121.64   143.92 |    98.52   103.11   111.39
+cgroup eve pillar cache MiB (inst)       |   123.82   123.68   123.82   123.87   124.45 |   123.82   123.82   123.82
+qemu 13494 cpu % of one core             |     1.60     1.64     1.90     2.29     2.89 |     1.70     1.38     1.50
+qemu 13494 write MB/s                    |     0.00     0.00     0.01     0.02     0.03 |     0.00     0.00     0.00
+
+per-process CPU from 'ps auxwww' (TIME has 1 s resolution): event = 2 A intervals, 61 s; baseline 236 intervals
+  process group                                   event %core   base %core extra cpu-s
+  livenessprobe                                           1.6          0.1        0.9
+  [z_wr_iss]                                              1.6          0.1        0.9
+  longhorn pvc-86b7b81e-b5f1-48d2-8bef-6994551            1.6          0.2        0.9
+  tgtd                                                    1.6          0.3        0.8
+  virt-api                                                1.6          0.4        0.7
+  k3s server                                              9.8          8.6        0.7
+  containerd-shim-runc-v2                                 3.3          2.6        0.4
+  virt-handler                                            1.6          1.1        0.3
+  zedbox                                                  4.9          4.7        0.1
+  longhorn pvc-32408bd2-76a0-483a-90ca-07da60b            1.6          1.4        0.1
+  containerd                                              1.6          1.5        0.1
+  qemu-kvm                                                1.6          1.6       -0.0
+  tini                                                    0.0          0.0       -0.0
+  [z_null_iss]                                            0.0          0.0       -0.0
+  ALL PROCESSES                                          35.9         31.6        2.6
+
+per-process write_bytes (storage layer; includes reaped children): event 61 s vs baseline
+  comm                                 event MB base MB/same len     extra MB
+  zvol_tq                                 86.60            12.46        74.14
+  exe                                     41.87             8.46        33.41
+  longhorn                                 1.40             0.09         1.32
+  qemu-kvm                                 1.36             0.08         1.27
+  kworker/u24:0-flush-230:                 0.30             0.01         0.28
+  kworker/u24:2-writeback                  0.30             0.03         0.27
+  jbd2/zd                                  0.52             0.26         0.26
+  kworker/u24:2-kvfree_rcu_reclaim           0.30             0.04         0.26
+
+per-process read_bytes (storage layer; includes reaped children): event 61 s vs baseline
+  comm                                 event MB base MB/same len     extra MB
+  zedbox                                  23.81            12.94        10.87
+  zvol_tq                                  7.36             3.29         4.08
+  longhorn                                 4.09             2.84         1.25
+  qemu-kvm                                 0.40             0.00         0.40
+  k3s-server                               0.74             0.60         0.14
+  monitor                                  0.14             0.03         0.11
+  containerd                               0.68             0.60         0.08
+
+transaction groups that were open or syncing during the event (times relative to the first B sample are from birth, ns since boot):
+  baseline (1475 txgs): ndirty MB p50 6.35 max 9.27 | nwritten MB p50 4.36 max 6.24 | writes p50 103 | open s p50 5.04 | sync ms p50 18.2 p95 21.9 max 34.3
+  txg      born      st  ndirty MB   nread MB   nwrit MB   reads  writes    open s quiesce ms   wait ms   sync ms
+  5866     23:59:54   C       6.62       0.00       4.31       0     112      5.03     0.006     0.043      17.2
+  5867     23:59:59   C      42.54       0.00      72.11       0     609      5.04     0.007     0.066     114.8
+  5868     00:00:04   C       8.61       0.00       5.51       0     102      5.04     0.009     0.082      20.4
+  5869     00:00:09   C       9.17       0.00       6.50       0     174      5.04     0.009     0.089      29.3
+  5870     00:00:14   C       8.26       0.00       5.48       0     110      5.04     0.007     0.053      19.9
+  5871     00:00:19   C       6.36       0.00       4.61       0     116      5.04     0.006     0.068      20.9
+  5872     00:00:24   C       8.08       0.00       5.73       0     119      5.04     0.008     0.076      21.4
+
+zpool iostat -w latency histograms, I/Os per second and bucket holding the percentile (bucket label = upper bound):
+                   | event io/s      p50      p99      max |  base io/s      p50      p99      max
+  total_wait wr    |       89.8    524us      8ms     67ms |       60.8    524us      8ms     67ms
+  disk_wait wr     |       89.8    262us      2ms      4ms |       60.8    524us      1ms      4ms
+  syncq wr         |       60.1      2us      8us     65us |       41.4      2us      8us      1ms
+  asyncq wr        |       29.7    524us     16ms     67ms |       19.3    524us      8ms     67ms
+  total_wait rd    |       13.1    524us      1ms      4ms |       11.6    524us      1ms      8ms
+  disk_wait rd     |       13.1    524us      1ms      4ms |       11.6    524us      1ms      8ms
+
+network, MB/s (rx / tx) over the A intervals overlapping the event vs baseline:
+  lo             event   0.672 /   0.672   baseline   0.103 /   0.103
+  cni0           event   0.276 /   0.201   baseline   0.164 /   0.118
+  vetha093fd6c   event   0.260 /   0.172   baseline   0.149 /   0.101
+  keth1          event   0.233 /   0.119   baseline   0.154 /   0.054
+  eth1           event   0.228 /   0.119   baseline   0.150 /   0.054
+  flannel.1      event   0.165 /   0.065   baseline   0.108 /   0.019

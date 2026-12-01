@@ -1,0 +1,12 @@
+baseline over 2026-11-30T19:45:00..2026-12-01T07:02:00 (3983 intervals):
+  vdb write MB/s         min    0.40  p50    0.70  p95    0.84  p99    0.95  max   20.36  mean    0.72
+  vdb read MB/s          min    0.00  p50    0.08  p95    0.17  p99    0.22  max    0.49  mean    0.08
+  cpu busy %             min    5.23  p50    9.12  p95   11.03  p99   13.08  max   35.30  mean    8.82
+intervals with vdb write > 2 MB/s or read > 2 MB/s:
+  00:00:05 dt 10.0  wr   7.48 MB/s rd   0.15 MB/s busy  11.8% | persist 0.2 MB etcd-storage 34.4 MB reserved 0.0 MB vault 0.8 MB
+  01:41:55 dt 10.0  wr   9.49 MB/s rd   0.37 MB/s busy  35.3% | persist 0.1 MB etcd-storage 1.6 MB reserved 0.0 MB vault 224.4 MB
+  01:42:05 dt 10.0  wr  20.36 MB/s rd   0.11 MB/s busy  21.2% | persist 0.2 MB etcd-storage 1.6 MB reserved 0.0 MB vault 102.7 MB
+  06:25:16 dt 10.6  wr   2.20 MB/s rd   0.24 MB/s busy  26.4% | persist 1.3 MB etcd-storage 2.0 MB reserved 0.0 MB vault 23.1 MB
+  06:25:26 dt 10.0  wr   2.88 MB/s rd   0.23 MB/s busy  30.8% | persist 0.1 MB etcd-storage 1.7 MB reserved 0.0 MB vault 26.0 MB
+  06:25:57 dt 10.0  wr   3.12 MB/s rd   0.03 MB/s busy   9.4% | persist 0.1 MB etcd-storage 1.3 MB reserved 0.0 MB vault 43.1 MB
+  06:26:07 dt 10.0  wr   2.29 MB/s rd   0.18 MB/s busy  11.4% | persist 0.1 MB etcd-storage 1.9 MB reserved 0.0 MB vault 17.6 MB

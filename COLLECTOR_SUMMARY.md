@@ -19,7 +19,7 @@ From `/proc/sys/kernel/{hostname,ostype,osrelease,version}`, plus `getconf CLK_T
 Collected once. With `-max-size` rotation the same outputs are replayed (not re-run) at the start of every new output file, keeping their original timestamps.
 
 ```
-apk add --no-cache musl-utils iproute2 ethtool fio   (best-effort, side effect only, not recorded)
+apk add --no-cache musl-utils iproute2 ethtool fio smartmontools   (best-effort, side effect only, not recorded)
 lscpu
 lscpu -e
 lsmem
@@ -70,6 +70,12 @@ zpool iostat -w -p
 zpool status -s -p
 ```
 `zpool` is run directly, as `chroot /hostfs zpool` in the EVE-OS debug container, or as `eve exec pillar zpool`; the recorded `cmd` is always the plain one. Each command is killed after 10s, and after one has failed having run 3s or longer the rest are skipped for that A section.
+
+SMART, per whole disk (`smart.go`; the `sd*` and `nvme*` entries of `/sys/block` that are not hidden, have a medium and are not iSCSI LUNs such as attached Longhorn volumes, re-discovered each A section):
+```
+smartctl -x /dev/<disk>
+```
+Executed as `smartctl -n standby -x /dev/<disk>` (a spun-down disk is not woken up), through `chroot /hostfs` when the binary is only in the host root; the recorded `cmd` is always the plain one. The exit status is a bit mask, so `err` (`exit status N`) is recorded **together with** the output instead of replacing it: only bits 0 and 1 mean there is no report. Each command is killed after 10s and given up on 2s later if it is still there (a `smartctl` waiting in the kernel on a dead disk cannot be killed); after a time-out the remaining disks are skipped for that A section, and the disk that timed out is not queried again for 10 minutes, nor while its command has not returned.
 
 Per interface (re-discovered from `/sys/class/net` each A section):
 ```

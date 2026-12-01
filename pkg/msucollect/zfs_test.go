@@ -188,7 +188,7 @@ func TestZFSLive(t *testing.T) {
 			t.Logf("[%s] %-52s %6d bytes %4d lines", sec, f, len(out), strings.Count(out, "\n")+1)
 		}
 	}
-	prefix := zpoolPrefix(exec.LookPath, fileExists, zfsHostRoots)
+	prefix := zpoolPrefix(exec.LookPath, fileExists, hostRoots)
 	t.Logf("zpool is run as: %s", strings.Join(prefix, " "))
 	for _, src := range zpoolSources(prefix) {
 		start := time.Now()

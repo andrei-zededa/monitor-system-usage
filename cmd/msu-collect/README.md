@@ -59,7 +59,7 @@ msu-collect -dump /persist/msu.cbor | less
 
 # Typical EVE-OS deployment:
 eve enter debug
-apk add --no-cache musl-utils iproute2 ethtool
+apk add --no-cache musl-utils iproute2 ethtool smartmontools
 msu-collect -interval 10 -o /persist/newlog/keepSentQueue/msu.cbor &
 ```
 
@@ -268,6 +268,61 @@ Measured on EVE-K nodes with one mirrored pool: the A-section ZFS sources took
 25 to 29 ms and 21 kB per pass (`txgs` is 14 kB of that, the three `zpool`
 commands 8 to 19 ms each), the B-section kstat files about 1 ms and 14 kB per
 pass.
+
+#### Disk Health (SMART)
+
+Collected for every whole disk that `smartctl` can talk to: the `sd*` (SATA,
+SAS, USB) and `nvme*` entries of `/sys/block/`, under the names that
+`/proc/diskstats` and `lsblk` use. Devices without a medium (size 0) and the
+hidden per-path devices of a multipath NVMe namespace are left out. So are
+iSCSI LUNs: they are volumes served over the network and not disks of the
+machine, and on an EVE-K node every attached Longhorn volume is one. Loop,
+device-mapper, md, zvol, eMMC and virtio devices have no SMART data. The disks
+are re-discovered in every A section.
+
+| Source | Purpose |
+|--------|---------|
+| `smartctl -x /dev/<disk>` | Everything the device reports about itself: model, serial number and firmware, the health verdict, the attributes or the NVMe health log (wear, spare capacity, reallocated and pending sectors, media errors, temperature, power-on hours, power cycles, unsafe shutdowns, amount of data written), the error log and the self-test log. For ATA disks also the device statistics and the SATA link error counters (CRC errors point at cabling), for SAS disks the error counter logs and the phy events. |
+
+The recorded `cmd` is the plain `smartctl -x /dev/<disk>`. It is run with
+`-n standby` in front of `-x`, so that a disk which is spun down is reported as
+such instead of being woken up every A section, and as `chroot /hostfs
+smartctl ...` when the binary is not in `PATH` but in the host's root file
+system. `smartctl` needs root. When it is not installed every sample records
+that; the collector's best-effort `apk add` at startup includes
+`smartmontools`.
+
+**A sample with an error usually still has the report.** The exit status of
+`smartctl` is a bit mask, recorded as `exit status N` in `err`, and the
+output is kept next to it:
+
+| Bit | Value | Meaning | Report in `out` |
+|-----|-------|---------|-----------------|
+| 0 | 1 | Command line did not parse. | no |
+| 1 | 2 | Device could not be opened or identified, or is spun down. | no, only the reason |
+| 2 | 4 | A command to the disk failed, or a checksum error in the data. | yes, possibly incomplete |
+| 3 | 8 | The health check returned "DISK FAILING". | yes |
+| 4 | 16 | Prefail attributes at or below their threshold. | yes |
+| 5 | 32 | Attributes were at or below their threshold in the past. | yes |
+| 6 | 64 | The error log has entries. | yes |
+| 7 | 128 | The self-test log has errors. | yes |
+
+SMART data is wanted most when a disk is failing, which is also when the disk
+stops answering, and a `smartctl` waiting in the kernel for its command to
+complete cannot be killed. So that such a disk does not stall the collection
+loop over and over:
+
+- Each command is killed after 10 seconds. If it is still there 2 seconds
+  later the collector stops waiting for it and records
+  `timed out after 10s and still running 2s after it was killed`.
+- Once a command has timed out the remaining disks are not queried in that A
+  section (`err` is `skipped: "smartctl -x /dev/<disk>" timed out`), so an A
+  section never waits for more than one time limit. They are queried in the
+  next one.
+- A disk whose command timed out is left alone for 10 minutes, and for as long
+  as that command has not returned (`err` starts with `skipped:`).
+
+The I/O counters of the same devices are `/proc/diskstats` in the B section.
 
 #### Per-Interface Details (for each interface in `/sys/class/net/`)
 

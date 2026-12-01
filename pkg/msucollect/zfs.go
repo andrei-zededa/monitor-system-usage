@@ -135,12 +135,8 @@ func zpoolPrefix(lookPath func(string) (string, error), fileExists func(string) 
 	if _, err := lookPath("zpool"); err == nil {
 		return []string{"zpool"}
 	}
-	for _, root := range hostRoots {
-		for _, dir := range []string{"usr/sbin", "sbin", "usr/bin", "bin"} {
-			if fileExists(filepath.Join(root, dir, "zpool")) {
-				return []string{"chroot", root, "zpool"}
-			}
-		}
+	if prefix := hostRootPrefix("zpool", fileExists, hostRoots); prefix != nil {
+		return prefix
 	}
 	if _, err := lookPath("eve"); err == nil {
 		return []string{"eve", "exec", "pillar", "zpool"}
@@ -148,9 +144,22 @@ func zpoolPrefix(lookPath func(string) (string, error), fileExists func(string) 
 	return []string{"zpool"}
 }
 
-// zfsHostRoots are the places where the host's root file system may be
+// hostRootPrefix returns "chroot <dir> <tool>" for the first of hostRoots
+// that has the tool in one of the usual directories, nil when none has.
+func hostRootPrefix(tool string, fileExists func(string) bool, hostRoots []string) []string {
+	for _, root := range hostRoots {
+		for _, dir := range []string{"usr/sbin", "sbin", "usr/bin", "bin"} {
+			if fileExists(filepath.Join(root, dir, tool)) {
+				return []string{"chroot", root, tool}
+			}
+		}
+	}
+	return nil
+}
+
+// hostRoots are the places where the host's root file system may be
 // mounted when the collector runs in a container.
-var zfsHostRoots = []string{"/hostfs"}
+var hostRoots = []string{"/hostfs"}
 
 func fileExists(path string) bool {
 	st, err := os.Stat(path)
@@ -193,7 +202,7 @@ func (c *Collector) collectZFSASection(seq int64) {
 	for _, path := range c.zfsAFiles {
 		c.collectSource(fileSource("A", path), seq)
 	}
-	prefix := zpoolPrefix(exec.LookPath, fileExists, zfsHostRoots)
+	prefix := zpoolPrefix(exec.LookPath, fileExists, hostRoots)
 	c.collectGuarded(zpoolSources(prefix), seq, zfsSlowFailure)
 }
 

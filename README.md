@@ -134,6 +134,8 @@ The collector captures a snapshot of system state, organized into two tiers:
 - Per-process I/O counters (what `iotop` works from)
 - ZFS, when a pool is imported: transaction group history, `zpool iostat`
   with latencies, queues and latency histograms, `zpool status`
+- SMART data of every SATA / SAS / NVMe disk (`smartctl -x`): health, wear,
+  error counters, temperature
 - Interrupt and softirq distribution
 - Network stack counters (6 `/proc/net/*` files)
 - Firewall rules with packet/byte counters

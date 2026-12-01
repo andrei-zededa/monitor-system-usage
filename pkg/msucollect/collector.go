@@ -33,11 +33,16 @@ type Collector struct {
 	zfsPools     []string // imported ZFS pools
 	zfsBFiles    []string // their kstat files read every B section
 	zfsAFiles    []string // and the ones read every A section
+	smartDisks   []string // disks queried with smartctl
 	cgroupPaths  []string
 	nsInterfaces map[string][]string // ns -> interfaces
 
 	// Continuous ICMP echo monitors, sampled in every B section.
 	pings []*PingMonitor
+
+	// What the smartctl queries of earlier A sections left behind, see
+	// smartQueries.
+	smart *smartQueries
 
 	// k3s enables the K3s / Longhorn sources in every A section, see
 	// EnableK3s.
@@ -81,6 +86,7 @@ func NewCollector(w *msuformat.Writer, interval time.Duration, flushInterval int
 		env:           env,
 		envMode:       envMode,
 		nsInterfaces:  make(map[string][]string),
+		smart:         newSmartQueries(),
 	}
 }
 
@@ -233,12 +239,13 @@ func (c *Collector) collectAll(sources []Source, seq int64) {
 }
 
 // refreshDynamicState re-discovers interfaces, processes (QEMU among them),
-// cgroup paths and ZFS pools.
+// cgroup paths, ZFS pools and disks.
 func (c *Collector) refreshDynamicState() {
 	c.interfaces = discoverInterfaces()
 	c.procs = scanProcComms("/proc")
 	c.qemus = discoverQEMUFrom("/proc", c.procs)
 	c.refreshZFS()
+	c.smartDisks = discoverSMARTDisks(sysBlockDir)
 	c.cgroupPaths = discoverCgroupPaths(c.cgroupV)
 
 	for _, ns := range c.namespaces {
@@ -275,6 +282,9 @@ func (c *Collector) collectASection(seq int64) {
 
 	// ZFS: transaction group history and the zpool commands.
 	c.collectZFSASection(seq)
+
+	// SMART data of every disk.
+	c.collectSMART(seq)
 
 	// K3s / Longhorn sources.
 	if c.k3s {
@@ -374,7 +384,7 @@ func (c *Collector) Run(stop <-chan struct{}) error {
 
 // installTools runs apk add for required tools (best effort).
 func installTools() {
-	out, err := runCmd([]string{"apk", "add", "--no-cache", "musl-utils", "iproute2", "ethtool", "fio"})
+	out, err := runCmd([]string{"apk", "add", "--no-cache", "musl-utils", "iproute2", "ethtool", "fio", "smartmontools"})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "apk add warning: %v\n", err)
 	} else {

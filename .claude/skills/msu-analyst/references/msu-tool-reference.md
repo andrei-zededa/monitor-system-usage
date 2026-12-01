@@ -91,7 +91,10 @@ short.
   per-process I/O counters (pid, rchar, wchar, syscr, syscw, read_bytes,
   write_bytes, cancelled_write_bytes, comm), and, while a ZFS pool is
   imported, `<pool>/txgs`, `zpool iostat -v -l -q -p`, `zpool iostat -w -p`
-  and `zpool status -s -p`. With `-k3s`, the A section ends with
+  and `zpool status -s -p`. Also one `smartctl -x /dev/<disk>` per SATA /
+  SAS / NVMe disk: the exit status of `smartctl` is a bit mask, so a sample
+  with `err` `exit status N` normally still carries the full report in
+  `out` (only bits 0 and 1 mean there is none). With `-k3s`, the A section ends with
   13 `kubectl` / `etcdctl` samples (cluster, etcd, KubeVirt and Longhorn
   state); the full list is in `cmd/msu-collect/README.md`.
 - **B sections** (every interval, default 10s): lightweight high-frequency

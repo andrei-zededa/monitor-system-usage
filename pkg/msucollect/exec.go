@@ -35,12 +35,27 @@ func runCmd(args []string) (string, error) {
 // the error returned by runCmdTimeout.
 const stderrTailMax = 300
 
+// errTimedOut is wrapped by the error of a command that was killed because
+// it ran into its time limit.
+var errTimedOut = errors.New("timed out")
+
 // runCmdTimeout executes a command like runCmd but kills it once timeout
 // has elapsed, so that a command waiting on an unresponsive service cannot
 // stall the collection loop. On failure the error also carries the last
 // line of the command's stderr: for commands such as kubectl the exit
 // status alone does not say what went wrong.
 func runCmdTimeout(args []string, timeout time.Duration) (string, error) {
+	out, err := runCmdOutput(args, timeout)
+	if err != nil {
+		return "", err
+	}
+	return out, nil
+}
+
+// runCmdOutput is runCmdTimeout for commands whose exit status is not a
+// plain success or failure: what the command wrote to stdout is returned
+// together with the error.
+func runCmdOutput(args []string, timeout time.Duration) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
@@ -51,17 +66,18 @@ func runCmdTimeout(args []string, timeout time.Duration) (string, error) {
 	// do not wait for them.
 	cmd.WaitDelay = time.Second
 
-	out, err := cmd.Output()
+	raw, err := cmd.Output()
+	out := strings.TrimRight(string(raw), "\n")
 	if err == nil {
-		return strings.TrimRight(string(out), "\n"), nil
+		return out, nil
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return "", fmt.Errorf("timed out after %s", timeout)
+		return out, fmt.Errorf("%w after %s", errTimedOut, timeout)
 	}
 	if tail := lastLine(stderr.String(), stderrTailMax); tail != "" {
-		return "", fmt.Errorf("%w: %s", err, tail)
+		return out, fmt.Errorf("%w: %s", err, tail)
 	}
-	return "", err
+	return out, err
 }
 
 // lastLine returns the last non-empty line of s, cut to at most max bytes.
