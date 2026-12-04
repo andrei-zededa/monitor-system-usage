@@ -1,0 +1,38 @@
+<!--
+  Analyst notes for a nightly-job report. Copy this file next to your config, name it in the config ("notes"),
+  and replace the examples. rep_html.py cuts the file at the "section:" marker lines and appends each block to
+  the report section of that name: summary, scope, job, history, cpu, mem, disk, zfs, smart, other, limits, next.
+  Leave out the sections you have nothing to say about. The blocks are HTML and are inserted as written.
+
+  The generated report already states every measurement. Notes are for what a number cannot say by itself:
+  what explains it, what it rules out, what is still unknown, and what to do next. Put the conclusion first.
+-->
+
+<!-- section: summary -->
+<h3>What this means</h3>
+<ul>
+<li><b>Finding in a few words:</b> one or two sentences with the number that carries it.</li>
+<li><b>Second finding:</b> ...</li>
+</ul>
+<p>What the reader should do or expect next, in one short paragraph.</p>
+
+<!-- section: job -->
+<ul>
+<li><b>Observation about this run:</b> something the timeline shows that the generated bullets do not point out.</li>
+</ul>
+
+<!-- section: history -->
+<ul>
+<li><b>Pattern across the nights:</b> for example which weekday is heavy, and which volume drives it.</li>
+</ul>
+
+<!-- section: limits -->
+<ul>
+<li><b>What this capture cannot show:</b> anything specific to this case, for example that the captured night was a quiet one.</li>
+</ul>
+
+<!-- section: next -->
+<ol>
+<li><b>First next step.</b> Who does what, and by when if it matters.</li>
+<li><b>Second next step.</b> ...</li>
+</ol>

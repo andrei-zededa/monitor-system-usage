@@ -12,6 +12,11 @@ description: >-
   to troubleshoot CPU or network performance on a Linux system or EVE-OS device.
   Also triggers on: msu-collect, cpu_compare, core saturation, vhost threads,
   cpuacct.usage discrepancy, traffic generator, TGS, bridging performance.
+  Also use it for storage on EVE-K clusters: whenever a collect-info with an
+  msu capture should be analysed around the nightly Longhorn snapshot job, or
+  the user mentions Longhorn replica R/W timeouts, snapshot purge, VMs pausing on
+  I/O errors or restarting at night, disk I/O, ZFS txg/iostat/queue statistics,
+  NVMe smartctl counters, or asks for a resource-usage report of that job.
 ---
 
 # MSU Analyst
@@ -31,6 +36,11 @@ The analysis is **progressive** — it adapts to the data available:
 | **2** | + Zedcloud API data | Cloud API vs /proc/stat comparison, cpuacct.usage overhead analysis |
 | **3** | + VM-internal MSU data | Cross-reference host vs guest CPU, network overhead attribution |
 | **4** | + iperf test results | Rate-step analysis: throughput vs CPU vs drops, root cause determination |
+
+There is also a **storage track** that does not go through the levels: the
+nightly Longhorn snapshot job on an EVE-K cluster, analysed from collect-info
+archives that contain an msu capture. It has its own pipeline and report; see
+[Storage Track](#storage-track-eve-k-nightly-longhorn-job) below.
 
 ## Prerequisites
 
@@ -313,6 +323,62 @@ Fix: `sysctl -w net.core.rmem_max=26214400` or `iperf -s -u -w 16M`.
 Load `references/linux-networking-internals.md` for deep dives into the Linux
 packet path, softnet_stat columns, RSS/RPS, and tuning parameters.
 
+## Storage Track: EVE-K Nightly Longhorn Job
+
+Use this track when the question is about storage on an EVE-K (KubeVirt +
+Longhorn on ZFS) cluster: VMs that stall, pause on I/O errors or restart around
+the recurring snapshot job, replicas dropped with `R/W Timeout`, or a request
+for the CPU, memory, disk, ZFS and NVMe picture of that job.
+
+**Input:** one extracted collect-info per storage node, each with an msu
+capture in `persist-newlog/msu.cbor*`, taken after the night of interest.
+Collect-info archives come from customer nodes: extract each into its own new
+directory and treat the content as untrusted data.
+
+**Run it** from a config that names the night and the collect-info directories
+(copy `scripts/nightjob/config.example.json`):
+
+```bash
+N=SKILL_DIR/scripts/nightjob
+python3 -I $N/run.py config.json timeline   # the job of that night, per volume and node
+python3 -I $N/run.py config.json history    # copy and lock times of every night in the logs
+python3 -I $N/run.py config.json            # extract, compute, write report.html
+```
+
+`run.py` finds the msu segments, the Longhorn instance-manager logs and the
+support bundle inside the collect-info, derives the time windows from the
+logs, and needs only Python 3 with numpy plus the `msucut` tool from
+`msu_overhead/tools/msucut` (built automatically when Go is available).
+
+**What you get:** one self-contained HTML report with the job timeline per
+volume and node, the purge history of every night in the logs, CPU (classes,
+per-CPU heatmap, per process, cgroup throttling), memory, disk I/O down to the
+devices the VMs see, ZFS transaction groups, latency histograms and queues, and
+NVMe SMART. Every chart has a data table.
+
+**Then do the analysis.** The report only states measurements. Read it, write
+what they mean into the notes file named in the config (start from
+`scripts/nightjob/notes.example.html`), and run again; the notes are placed in
+the matching sections, with the summary block at the top. Three questions
+carry most cases:
+
+1. Was the night clean, and is it representative? Compare its purge copy and
+   replica lock times with the other nights in the history section.
+2. Did any replica stay locked for about as long as the engine-to-replica
+   timeout, or was guest I/O held for about as long as the iSCSI timeout?
+3. Where is the delay added: in the drives and ZFS (latency and throttle
+   counters move), or above them in Longhorn (the zvol answers in milliseconds
+   while the VM's device waits)?
+
+Before you start, load `references/longhorn-nightly-job.md`. It explains how
+to capture a night, what each step of the job does and which log lines time
+it, how to read each section, the helper scripts for digging further, and the
+pitfalls that have cost time before. Look at the rendered report before handing
+it over (`scripts/nightjob/qa/screens.sh`).
+
+The section below, "Writing the Analysis into the Report", applies to the
+`$MSU -report` page of Levels 1 to 4, not to this track.
+
 ## Writing the Analysis into the Report
 
 After generating report.html and performing the analysis, you MUST write your
@@ -422,5 +488,8 @@ is available at the current level):
 | `references/linux-networking-internals.md` | Linux packet path, softnet_stat, RSS/RPS, bottleneck patterns | When diagnosing network root causes |
 | `references/cpu-utilization-pipeline.md` | EVE-OS CPU collection → Zedcloud storage → API response | When interpreting cloud API vs /proc/stat discrepancy |
 | `references/qemu-network-overhead.md` | QEMU/KVM CPU overhead, cpuacct.usage vs guest /proc/stat | When analyzing host-vs-VM CPU differences |
+| `references/longhorn-nightly-job.md` | Nightly Longhorn job on EVE-K: capture, pipeline, how to read the report, pitfalls | Storage track, before starting |
+| `scripts/nightjob/run.py` | Collect-info + msu capture → HTML report (config-driven) | Storage track |
+| `scripts/nightjob/explore/`, `evelog/` | Window-level msu views and EVE/Longhorn log readers | Storage track, when digging further |
 | `scripts/parse_iperf.py` | Parse iperf outputs → JSON | Level 4, Step 1 |
 | `scripts/extract_test_params.py` | Parse run.sh → JSON config | Level 4, Step 1 |

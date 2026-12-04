@@ -1,0 +1,22 @@
+{
+  "title": "Nightly Longhorn job, 4 December 2026: resource usage on the storage nodes",
+  "subtitle": "Ticket 1234. Source: collect-info and msu-collect captures taken on 4 December 2026 from node-a and node-b.",
+
+  "night": "2026-12-04",
+  "job_hour": 0,
+
+  "nodes": [
+    {"key": "a", "label": "Node A", "short": "node A", "collect_info": "collect-info/node-a/eve-info-edgeview-v44-...-2026-12-04-07-03-34"},
+    {"key": "b", "label": "Node B", "short": "node B", "collect_info": "collect-info/node-b/eve-info-edgeview-v44-...-2026-12-04-07-03-34"}
+  ],
+
+  "volumes": {
+    "pvc-11111111": "APP system",
+    "pvc-22222222": "APP data",
+    "pvc-33333333": "BACKUP repository (6 TiB)"
+  },
+
+  "workdir": "work",
+  "output": "report.html",
+  "notes": "notes.html"
+}

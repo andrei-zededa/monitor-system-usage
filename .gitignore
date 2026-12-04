@@ -7,3 +7,4 @@
 /msu_overhead/known_hosts_nodes
 /msu_overhead/ssh_config
 msu_overhead/scripts/__pycache__
+__pycache__/
